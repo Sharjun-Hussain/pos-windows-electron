@@ -1,0 +1,53 @@
+appId: com.codesk.pos.windows
+productName: CoDesk
+copyright: Copyright © 2026 CoDesk
+
+directories:
+  output: dist
+  buildResources: assets
+
+files:
+  - main.js
+  - preload.js
+  - licensing-service.js
+  - setup-wizard.html
+  - splash.html
+  - update-modal.html
+  - setup_wizard_banner_*.png
+  - package.json
+  - node_modules/**
+  - assets/**
+  - keys/**
+  - "!keys/private_key.pem"
+
+extraResources:
+  - from: ../backend
+    to: backend
+    filter:
+      - "src/**"
+      - "server.js"
+      - "package.json"
+      - "scripts/**"
+      - ".env.example"
+      - "uploads/**"
+      - "!.git/**"
+      - "!node_modules/**"
+      - "!dist/**"
+      - "!logs/**"
+  - from: frontend/dist
+    to: frontend
+
+win:
+  target: nsis
+  icon: assets/icon.png
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: CoDesk
+  createDesktopShortcut: true
+
+asar: true
+asarUnpack:
+  - node_modules/node-machine-id/**
+

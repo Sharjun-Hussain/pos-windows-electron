@@ -1,0 +1,71 @@
+{
+  "name": "codesk-pos-windows",
+  "version": "1.0.8",
+  "description": "CoDesk POS & Sales - Offline Windows Desktop Edition",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "preview:wizard": "electron . --setup --no-sandbox",
+    "preview:splash": "electron . --splash --no-sandbox",
+    "dev:web": "pnpm --dir frontend dev",
+    "dev:backend": "pnpm --dir ../backend dev",
+    "dev": "concurrently \"pnpm run dev:web\" \"pnpm run dev:backend\" \"wait-on http://localhost:5173 && electron . --no-sandbox\"",
+    "build:web": "pnpm --dir frontend build",
+    "build:exe": "electron-builder --win",
+    "build": "pnpm run build:web && pnpm run build:exe"
+  },
+  "keywords": [
+    "pos",
+    "sales",
+    "desktop",
+    "electron",
+    "windows"
+  ],
+  "author": "CoDesk",
+  "license": "ISC",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron"
+    ]
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3",
+    "wait-on": "^8.0.1"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "archiver-zip-encrypted": "^2.0.0",
+    "axios": "^1.16.0",
+    "bcryptjs": "^2.4.3",
+    "body-parser": "^2.2.2",
+    "compression": "^1.7.4",
+    "cors": "^2.8.6",
+    "crypto-js": "^4.2.0",
+    "date-fns": "^4.1.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "express-validator": "^7.0.1",
+    "google-auth-library": "^11.4.0",
+    "googleapis": "^173.0.0",
+    "helmet": "^8.0.0",
+    "ioredis": "^5.10.1",
+    "joi": "^17.13.3",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "multer": "^2.0.2",
+    "mysql2": "^3.11.5",
+    "node-cron": "^4.2.1",
+    "node-forge": "^1.4.0",
+    "node-machine-id": "^1.1.12",
+    "nodemailer": "^6.9.16",
+    "pdfkit": "^0.15.0",
+    "rate-limiter-flexible": "^5.0.3",
+    "semver": "^7.8.5",
+    "sequelize": "^6.37.7",
+    "socket.io": "^4.8.4",
+    "winston": "^3.19.0",
+    "winston-daily-rotate-file": "^5.0.0"
+  }
+}

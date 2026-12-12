@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CoDesk</title>
+    <style>
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif;
+        background: transparent;
+        overflow: hidden;
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .splash {
+        width: 560px;
+        height: 340px;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #111827;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 22px 50px -12px rgba(15, 23, 42, 0.28);
+        -webkit-app-region: drag;
+      }
+
+      /* Top crisp brand artwork strip — Adobe / JetBrains style */
+      .hero {
+        flex: 1;
+        display: flex;
+        padding: 34px 36px 24px;
+        justify-content: space-between;
+        align-items: flex-start;
+        background:
+          linear-gradient(to right, rgba(226, 232, 240, 0.45) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(226, 232, 240, 0.45) 1px, transparent 1px);
+        background-size: 28px 28px;
+        background-color: #fafafa;
+      }
+
+      .hero-left {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+      }
+
+      .logo-lockup {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .logo-mark {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        background: #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .logo-mark img {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+      }
+
+      .app-name {
+        font-size: 22px;
+        font-weight: 600;
+        color: #0f172a;
+        line-height: 1.15;
+      }
+
+      .app-sub {
+        margin-top: 3px;
+        font-size: 12px;
+        font-weight: 400;
+        color: #64748b;
+      }
+
+      .meta-block {
+        font-size: 11px;
+        color: #64748b;
+        line-height: 1.6;
+      }
+
+      .meta-block strong {
+        font-weight: 500;
+        color: #334155;
+      }
+
+      .hero-right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: space-between;
+        height: 100%;
+      }
+
+      .version {
+        font-size: 11px;
+        font-weight: 500;
+        color: #64748b;
+        font-family: ui-monospace, Consolas, monospace;
+      }
+
+      .accent-square {
+        width: 56px;
+        height: 56px;
+        border-radius: 8px;
+        background: #059669;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: 600;
+      }
+
+      /* Bottom status bar — clean enterprise footer */
+      .status-footer {
+        height: 54px;
+        background: #ffffff;
+        border-top: 1px solid #e5e7eb;
+        padding: 0 36px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+      }
+
+      .status-text {
+        font-size: 12px;
+        font-weight: 400;
+        color: #475569;
+      }
+
+      .status-pct {
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #0f172a;
+        font-family: ui-monospace, Consolas, monospace;
+      }
+
+      /* Flush bottom progress hairline */
+      .progress-track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: #e5e7eb;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 15%;
+        background: #059669;
+        transition: width 0.3s ease;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="splash">
+      <div class="hero">
+        <div class="hero-left">
+          <div class="logo-lockup">
+            <div class="logo-mark">
+              <img src="./assets/icon.png" alt="CoDesk" />
+            </div>
+            <div>
+              <div class="app-name">CoDesk</div>
+              <div class="app-sub">Retail, Inventory &amp; Accounting</div>
+            </div>
+          </div>
+
+          <div class="meta-block">
+            <div><strong>Licensed Workstation</strong></div>
+            <div>© 2026 CoDesk. All rights reserved.</div>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <span class="version">v1.0.7</span>
+          <div class="accent-square">POS</div>
+        </div>
+      </div>
+
+      <div class="status-footer">
+        <span class="status-text" id="statusLabel">Starting local server...</span>
+        <span class="status-pct" id="percentLabel">15%</span>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      if (window.api && window.api.receive) {
+        window.api.receive("splash-status", function (payload) {
+          if (payload && payload.message) {
+            document.getElementById("statusLabel").innerText = payload.message;
+          }
+          if (payload && typeof payload.percent === "number") {
+            document.getElementById("progressBar").style.width = payload.percent + "%";
+            document.getElementById("percentLabel").innerText = payload.percent + "%";
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

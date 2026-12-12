@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CoDesk — Setup Wizard</title>
+    <style>
+      *, *::before, *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --sidebar: #0f172a;
+        --sidebar-border: #1e293b;
+        --text: #0f172a;
+        --text-secondary: #475569;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --accent: #059669;
+        --accent-hover: #047857;
+        --accent-soft: #ecfdf5;
+        --danger: #dc2626;
+        --danger-soft: #fef2f2;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, Arial, sans-serif;
+        background: transparent;
+        color: var(--text);
+        overflow: hidden;
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wizard {
+        width: 900px;
+        height: 600px;
+        display: flex;
+        border-radius: 14px;
+        overflow: hidden;
+        background: var(--surface);
+        border: none;
+        box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.32);
+      }
+
+      /* ─── LEFT ENTERPRISE PANEL ─────────────────────── */
+      .left-panel {
+        width: 296px;
+        flex-shrink: 0;
+        background: var(--sidebar);
+        border-right: 1px solid var(--sidebar-border);
+        color: #f8fafc;
+        padding: 32px 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        -webkit-app-region: drag;
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .brand-logo-wrap {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #1e293b;
+        border: 1px solid #334155;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .brand-logo-wrap img {
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+      }
+
+      .brand-name {
+        font-size: 16px;
+        font-weight: 600;
+        color: #f8fafc;
+      }
+
+      .brand-sub {
+        font-size: 11px;
+        font-weight: 500;
+        color: #94a3b8;
+        margin-top: 2px;
+      }
+
+      .brand-desc {
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: #94a3b8;
+        font-weight: 400;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #1e293b;
+      }
+
+      .step-checklist {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 22px;
+      }
+
+      .check-item {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12.5px;
+        color: #64748b;
+        font-weight: 400;
+        transition: background 0.15s, color 0.15s;
+      }
+
+      .check-item.active {
+        background: #1e293b;
+        color: #f8fafc;
+        font-weight: 500;
+      }
+
+      .check-dot {
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        border: 1px solid #334155;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 500;
+        flex-shrink: 0;
+      }
+
+      .check-item.active .check-dot {
+        background: #10b981;
+        border-color: #10b981;
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .left-footer {
+        font-size: 11px;
+        color: #475569;
+        border-top: 1px solid #1e293b;
+        padding-top: 14px;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      /* ─── RIGHT CONTENT PANEL ──────────────────────── */
+      .right-panel {
+        flex: 1;
+        background: var(--bg);
+        padding: 28px 36px 26px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        -webkit-app-region: drag;
+      }
+
+      .progress-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .step-pill {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background: #e2e8f0;
+        padding: 3px 9px;
+        border-radius: 6px;
+      }
+
+      .step-label-right {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+
+      .close-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--text-secondary);
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.15s;
+        -webkit-app-region: no-drag;
+      }
+
+      .close-btn:hover {
+        color: var(--danger);
+        border-color: #fca5a5;
+        background: var(--danger-soft);
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 3px;
+        background: #e2e8f0;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-bottom: 24px;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 33%;
+        background: var(--accent);
+        transition: width 0.3s ease;
+      }
+
+      .step {
+        display: none;
+        flex: 1;
+        flex-direction: column;
+      }
+
+      .step.active {
+        display: flex;
+      }
+
+      .step-title {
+        font-size: 19px;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .step-subtitle {
+        margin-top: 4px;
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        font-weight: 400;
+        margin-bottom: 20px;
+      }
+
+      .card-surface {
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 10px;
+        padding: 18px 20px;
+      }
+
+      .field-label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+
+      .field-wrap {
+        position: relative;
+        margin-bottom: 12px;
+      }
+
+      .field-wrap input {
+        width: 100%;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: #ffffff;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 400;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        -webkit-app-region: no-drag;
+      }
+
+      .field-wrap input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.15);
+      }
+
+      .db-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 14px;
+      }
+
+      .db-grid .field-wrap {
+        margin-bottom: 2px;
+      }
+
+      .span-2 {
+        grid-column: span 2;
+      }
+
+      .mode-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .mode-card {
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 10px;
+        padding: 18px;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+        -webkit-app-region: no-drag;
+      }
+
+      .mode-card:hover {
+        border-color: #94a3b8;
+      }
+
+      .mode-card.selected {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+
+      .mode-card-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        color: var(--text);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+      }
+
+      .mode-card.selected .mode-card-icon {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .mode-card-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 5px;
+      }
+
+      .mode-card-desc {
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--text-secondary);
+        font-weight: 400;
+      }
+
+      .mysql-hint {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        padding: 9px 14px;
+        margin-bottom: 12px;
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+
+      .mysql-hint a {
+        color: var(--accent);
+        font-weight: 500;
+        text-decoration: none;
+      }
+
+      .mysql-hint a:hover {
+        text-decoration: underline;
+      }
+
+      .url-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .btn-primary {
+        height: 40px;
+        padding: 0 18px;
+        border: none;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: background 0.15s;
+        -webkit-app-region: no-drag;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-secondary, .btn-test {
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: #ffffff;
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s;
+        -webkit-app-region: no-drag;
+      }
+
+      .btn-secondary:hover:not(:disabled), .btn-test:hover:not(:disabled) {
+        background: #f1f5f9;
+      }
+
+      .actions-row {
+        display: flex;
+        gap: 10px;
+        margin-top: auto;
+        padding-top: 12px;
+      }
+
+      .actions-row .btn-secondary {
+        height: 40px;
+        padding: 0 16px;
+      }
+
+      .actions-row .btn-primary {
+        flex: 1;
+      }
+
+      .status-text {
+        min-height: 18px;
+        margin-top: 10px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+
+      .status-text.success { color: var(--accent); }
+      .status-text.error { color: var(--danger); }
+      .status-text.loading { color: #0369a1; }
+
+      /* ─── 30-DAY LICENSE SYNC OVERLAY ─────────────── */
+      .sync-overlay {
+        display: none;
+        width: 900px;
+        height: 600px;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg);
+        border-radius: 14px;
+        border: 1px solid var(--border-strong);
+        padding: 24px;
+      }
+
+      .sync-overlay.active {
+        display: flex;
+      }
+
+      .sync-card {
+        width: 100%;
+        max-width: 410px;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .sync-icon-ring {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 14px;
+        border-radius: 10px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        border: 1px solid #a7f3d0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .sync-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .sync-subtitle {
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        line-height: 1.55;
+        margin-bottom: 16px;
+      }
+
+      .sync-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: #f1f5f9;
+        color: var(--text-secondary);
+        border: 1px solid var(--border);
+        font-size: 11px;
+        font-weight: 500;
+        margin-bottom: 18px;
+      }
+
+      .sync-btn-retry {
+        width: 100%;
+        height: 40px;
+        border: none;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        margin-bottom: 8px;
+      }
+
+      .sync-btn-retry:hover {
+        background: var(--accent-hover);
+      }
+
+      .sync-btn-exit {
+        width: 100%;
+        height: 38px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: #ffffff;
+        color: var(--text-secondary);
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .sync-status {
+        margin-top: 12px;
+        font-size: 12px;
+        min-height: 18px;
+        color: var(--muted);
+      }
+
+      .sync-status.success { color: var(--accent); }
+      .sync-status.error { color: var(--danger); }
+    </style>
+  </head>
+
+  <body>
+    <div class="wizard">
+      <!-- ─── LEFT PANEL ───────────────────────────────── -->
+      <div class="left-panel">
+        <div>
+          <div class="brand-row">
+            <div class="brand-logo-wrap">
+              <img src="./assets/icon.png" alt="CoDesk" />
+            </div>
+            <div>
+              <div class="brand-name">CoDesk</div>
+              <div class="brand-sub">Desktop Workstation</div>
+            </div>
+          </div>
+          <div class="brand-desc">
+            Initialize your workstation license and local database connection to launch the POS &amp; ERP terminal.
+          </div>
+
+          <div class="step-checklist">
+            <div class="check-item active" id="navStep1">
+              <span class="check-dot">1</span>
+              <span>Workstation Role</span>
+            </div>
+            <div class="check-item" id="navStep2">
+              <span class="check-dot">2</span>
+              <span>License &amp; Pairing</span>
+            </div>
+            <div class="check-item" id="navStep3">
+              <span class="check-dot">3</span>
+              <span>Database / Launch</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="left-footer">
+          <span>CoDesk</span>
+          <span>v1.0.7</span>
+        </div>
+      </div>
+
+      <!-- ─── RIGHT PANEL ──────────────────────────────── -->
+      <div class="right-panel">
+        <div class="top-bar">
+          <div class="progress-meta">
+            <span class="step-pill" id="stepIndicator">Step 1 of 3</span>
+            <span class="step-label-right" id="stepName">Workstation Role</span>
+          </div>
+          <button class="close-btn" onclick="window.api && window.api.exitApp()" title="Close">
+            ✕
+          </button>
+        </div>
+
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <!-- ─── STEP 1: MODE SELECTION ─── -->
+        <div class="step active" id="stepMode">
+          <div class="step-title">Choose Workstation Role</div>
+          <div class="step-subtitle">
+            Select whether this PC hosts your shop database (1 per branch) or connects as a cashier terminal.
+          </div>
+
+          <div class="mode-grid">
+            <div class="mode-card" id="modeServer" onclick="selectMode('server')">
+              <div class="mode-card-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/></svg>
+              </div>
+              <div class="mode-card-title">Main Server PC</div>
+              <div class="mode-card-desc">
+                Runs the local backend &amp; MySQL database on this PC. Other cashiers connect over your shop network.
+              </div>
+            </div>
+
+            <div class="mode-card" id="modeClient" onclick="selectMode('client')">
+              <div class="mode-card-icon">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </div>
+              <div class="mode-card-title">Client Terminal</div>
+              <div class="mode-card-desc">
+                Connects over your local shop LAN to your existing CoDesk Main Server PC.
+              </div>
+            </div>
+          </div>
+
+          <div class="status-text" id="modeStatus"></div>
+
+          <div class="actions-row">
+            <button class="btn-primary" id="modeNextBtn" disabled>
+              <span>Continue</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ─── STEP 2a: SERVER LICENSE ACTIVATION ─── -->
+        <div class="step" id="stepActivation">
+          <div class="step-title">Activate Main Server PC</div>
+          <div class="step-subtitle">
+            Enter your license key to authorize this PC as your shop's Main Server.
+          </div>
+
+          <div class="card-surface">
+            <label class="field-label" for="licenseKey">License Key</label>
+            <div class="field-wrap" style="margin-bottom:0;">
+              <input
+                type="text"
+                id="licenseKey"
+                placeholder="XXXX-XXXX-XXXX-XXXX"
+                style="font-family: ui-monospace, Consolas, monospace; text-transform: uppercase;"
+              />
+            </div>
+          </div>
+
+          <div class="status-text" id="activationStatus"></div>
+
+          <div class="actions-row">
+            <button class="btn-secondary" onclick="goToStep(1)">← Back</button>
+            <button class="btn-primary" id="activateBtn">
+              <span>Activate Server &amp; Continue</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ─── STEP 2b: CLIENT SERVER PAIRING + ACTIVATION ─── -->
+        <div class="step" id="stepServerUrl">
+          <div class="step-title">Pair with Main Server PC</div>
+          <div class="step-subtitle">
+            Connect to your Main Server PC on the shop network, then enter your license key to authorize this terminal.
+          </div>
+
+          <div class="card-surface" style="margin-bottom: 12px;">
+            <label class="field-label" for="serverUrl">Main Server PC URL</label>
+            <div class="url-row">
+              <div class="field-wrap" style="flex:1; margin-bottom:0;">
+                <input type="text" id="serverUrl" placeholder="http://192.168.1.100:5000" />
+              </div>
+              <button class="btn-test" id="testServerBtn">Test &amp; Pair</button>
+            </div>
+            <div class="status-text" id="serverUrlStatus"></div>
+          </div>
+
+          <div class="card-surface">
+            <label class="field-label" for="clientLicenseKey">License Key</label>
+            <div class="field-wrap" style="margin-bottom:0;">
+              <input
+                type="text"
+                id="clientLicenseKey"
+                placeholder="XXXX-XXXX-XXXX-XXXX"
+                style="font-family: ui-monospace, Consolas, monospace; text-transform: uppercase;"
+              />
+            </div>
+          </div>
+
+          <div class="status-text" id="connectStatus"></div>
+
+          <div class="actions-row">
+            <button class="btn-secondary" onclick="goToStep(1)">← Back</button>
+            <button class="btn-primary" id="connectBtn" disabled>
+              <span>Activate &amp; Connect</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ─── STEP 3b: DATABASE (server mode) ─── -->
+        <div class="step" id="stepDatabase">
+          <div class="step-title">Database Configuration</div>
+          <div class="step-subtitle">
+            Connect CoDesk to your local MySQL server.
+          </div>
+
+          <div class="mysql-hint">
+            <span>
+              Need MySQL?
+              <a href="#" onclick="window.api && window.api.send('open-external', 'https://dev.mysql.com/downloads/installer/'); return false;">
+                Download Installer →
+              </a>
+            </span>
+            <button class="btn-secondary" id="testDbBtn" style="height:30px; font-size:12px; padding:0 12px;">
+              Test Connection
+            </button>
+          </div>
+
+          <div class="card-surface" style="padding:14px 18px;">
+            <div class="db-grid">
+              <div class="span-2">
+                <label class="field-label" for="dbHost">Host</label>
+                <div class="field-wrap">
+                  <input type="text" id="dbHost" value="127.0.0.1" />
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="dbPort">Port</label>
+                <div class="field-wrap">
+                  <input type="number" id="dbPort" value="3306" />
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="dbName">Database</label>
+                <div class="field-wrap">
+                  <input type="text" id="dbName" value="pos_system" />
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="dbUser">Username</label>
+                <div class="field-wrap">
+                  <input type="text" id="dbUser" value="root" />
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="dbPassword">Password</label>
+                <div class="field-wrap">
+                  <input type="password" id="dbPassword" placeholder="••••••••" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="status-text" id="dbStatus"></div>
+
+          <div class="actions-row">
+            <button class="btn-secondary" onclick="goToStep('2-server')">← Back</button>
+            <button class="btn-primary" id="finishBtn">
+              <span>Initialize System</span>
+              <span>✓</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── 30-DAY LICENSE SYNC OVERLAY ─────────────────── -->
+    <div class="sync-overlay" id="syncOverlay">
+      <div class="sync-card">
+        <div class="sync-icon-ring">
+          <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        </div>
+        <div class="sync-title">Internet Verification Required</div>
+        <p class="sync-subtitle">
+          Your license hasn't been verified online in over 30 days. Connect to the internet to validate your subscription.
+        </p>
+        <div class="sync-badge">Mandatory 30-Day Verification</div>
+        <button class="sync-btn-retry" id="syncRetryBtn">Retry Verification</button>
+        <button class="sync-btn-exit" onclick="window.api && window.api.exitApp()">Exit Application</button>
+        <div class="sync-status" id="syncStatusText"></div>
+      </div>
+    </div>
+
+    <script>
+      var selectedMode = null;
+      var pairedServerIdentity = null;
+
+      function goToStep(n) {
+        document.getElementById("stepMode").classList.toggle("active", n === 1);
+        document.getElementById("stepActivation").classList.toggle("active", n === "2-server");
+        document.getElementById("stepServerUrl").classList.toggle("active", n === "2-client");
+        document.getElementById("stepDatabase").classList.toggle("active", n === "3-server");
+
+        var current = n === 1 ? 1 : (n === "2-server" || n === "2-client") ? 2 : 3;
+        var total = selectedMode === "client" ? 2 : 3;
+        document.getElementById("stepIndicator").innerText = "Step " + current + " of " + total;
+
+        document.getElementById("navStep1").classList.toggle("active", current === 1);
+        document.getElementById("navStep2").classList.toggle("active", current === 2);
+        document.getElementById("navStep3").classList.toggle("active", current === 3);
+
+        var label = n === 1 ? "Workstation Role" : n === "2-server" ? "Server Activation" : n === "2-client" ? "Pair & Activate" : "Database Setup";
+        document.getElementById("stepName").innerText = label;
+
+        document.getElementById("progressFill").style.width = n === 1 ? "33%" : current === 2 ? (selectedMode === "client" ? "100%" : "66%") : "100%";
+      }
+
+      function selectMode(mode) {
+        selectedMode = mode;
+        document.getElementById("modeServer").classList.toggle("selected", mode === "server");
+        document.getElementById("modeClient").classList.toggle("selected", mode === "client");
+        document.getElementById("modeNextBtn").disabled = false;
+      }
+
+      document.getElementById("modeNextBtn").addEventListener("click", function () {
+        if (selectedMode === "server") goToStep("2-server");
+        else if (selectedMode === "client") goToStep("2-client");
+      });
+
+      document.getElementById("activateBtn").addEventListener("click", async function () {
+        var key = document.getElementById("licenseKey").value.trim();
+        if (!key) return setStatus("activationStatus", "Please enter a license key.", "error");
+
+        setBtnLoading("activateBtn", true, "Activating Server...");
+        setStatus("activationStatus", "Verifying server seat with CoDesk license server...", "loading");
+
+        try {
+          var result = await window.api.activateLicense({ licenseKey: key, role: "server" });
+          if (result.success) {
+            setStatus("activationStatus", "Main Server PC activated.", "success");
+            setTimeout(function () {
+              setBtnLoading("activateBtn", false, '<span>Activate Server &amp; Continue</span><span>→</span>');
+              goToStep("3-server");
+            }, 800);
+          } else {
+            setStatus("activationStatus", result.message || "Activation failed.", "error");
+            setBtnLoading("activateBtn", false, '<span>Activate Server &amp; Continue</span><span>→</span>');
+          }
+        } catch (e) {
+          setStatus("activationStatus", "Connection error. Try again.", "error");
+          setBtnLoading("activateBtn", false, '<span>Activate Server &amp; Continue</span><span>→</span>');
+        }
+      });
+
+      document.getElementById("serverUrl").addEventListener("input", function () {
+        pairedServerIdentity = null;
+        document.getElementById("connectBtn").disabled = true;
+      });
+
+      document.getElementById("testServerBtn").addEventListener("click", async function () {
+        var url = document.getElementById("serverUrl").value.trim();
+        if (!url) return setStatus("serverUrlStatus", "Please enter a server URL.", "error");
+
+        var btn = document.getElementById("testServerBtn");
+        btn.disabled = true;
+        btn.innerText = "Testing...";
+        setStatus("serverUrlStatus", "Contacting Main Server PC...", "loading");
+        document.getElementById("connectBtn").disabled = true;
+        pairedServerIdentity = null;
+
+        try {
+          var result = await window.api.testServerConnection(url);
+          if (result.success && result.serverIdentity) {
+            pairedServerIdentity = result.serverIdentity;
+            var label = pairedServerIdentity.organizationName
+              ? pairedServerIdentity.organizationName + " (" + (pairedServerIdentity.hostname || "Main Server") + ")"
+              : (pairedServerIdentity.hostname || "Main Server PC");
+            setStatus("serverUrlStatus", "Paired with: " + label, "success");
+            document.getElementById("connectBtn").disabled = false;
+          } else {
+            setStatus("serverUrlStatus", result.message || "Could not verify Main Server PC.", "error");
+          }
+        } catch (e) {
+          setStatus("serverUrlStatus", "Connection test failed.", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerText = "Test & Pair";
+        }
+      });
+
+      document.getElementById("connectBtn").addEventListener("click", async function () {
+        var url = document.getElementById("serverUrl").value.trim();
+        var key = document.getElementById("clientLicenseKey").value.trim();
+        if (!url || !pairedServerIdentity) return setStatus("connectStatus", "Please test and pair with your Main Server PC first.", "error");
+        if (!key) return setStatus("connectStatus", "Please enter your license key.", "error");
+
+        setBtnLoading("connectBtn", true, "Activating Terminal...");
+        setStatus("connectStatus", "Registering Client Terminal with license server...", "loading");
+
+        try {
+          var actRes = await window.api.activateLicense({
+            licenseKey: key,
+            role: "client",
+            serverHwid: pairedServerIdentity.serverHwid
+          });
+          if (!actRes.success) {
+            setStatus("connectStatus", actRes.message || "Client activation failed.", "error");
+            setBtnLoading("connectBtn", false, '<span>Activate &amp; Connect</span><span>→</span>');
+            return;
+          }
+
+          setStatus("connectStatus", "Saving Client configuration...", "loading");
+          var result = await window.api.runSetupWizard({ mode: "client", serverUrl: url });
+          if (result.success) {
+            setStatus("connectStatus", "Client Terminal ready. Launching...", "success");
+            setTimeout(function () { window.api.send("activation-complete"); }, 900);
+          } else {
+            setStatus("connectStatus", result.message || "Failed to save configuration.", "error");
+            setBtnLoading("connectBtn", false, '<span>Activate &amp; Connect</span><span>→</span>');
+          }
+        } catch (e) {
+          setStatus("connectStatus", "Error during Client activation.", "error");
+          setBtnLoading("connectBtn", false, '<span>Activate &amp; Connect</span><span>→</span>');
+        }
+      });
+
+      document.getElementById("testDbBtn").addEventListener("click", async function () {
+        var btn = document.getElementById("testDbBtn");
+        btn.disabled = true;
+        btn.innerText = "Testing...";
+        setStatus("dbStatus", "Testing connection...", "loading");
+
+        try {
+          var result = await window.api.testDbConnection({
+            host: document.getElementById("dbHost").value,
+            port: document.getElementById("dbPort").value,
+            user: document.getElementById("dbUser").value,
+            password: document.getElementById("dbPassword").value,
+          });
+          setStatus("dbStatus", result.success ? "Connection successful." : (result.message || "Connection failed."), result.success ? "success" : "error");
+        } catch (e) {
+          setStatus("dbStatus", "Connection failed. Is MySQL running?", "error");
+        } finally {
+          btn.disabled = false;
+          btn.innerText = "Test Connection";
+        }
+      });
+
+      document.getElementById("finishBtn").addEventListener("click", async function () {
+        setBtnLoading("finishBtn", true, "Initializing...");
+        setStatus("dbStatus", "Setting up database. This may take a moment...", "loading");
+
+        try {
+          var result = await window.api.runSetupWizard({
+            mode: "server",
+            db: {
+              host: document.getElementById("dbHost").value,
+              port: document.getElementById("dbPort").value,
+              name: document.getElementById("dbName").value,
+              user: document.getElementById("dbUser").value,
+              pass: document.getElementById("dbPassword").value,
+            },
+          });
+
+          if (result.success) {
+            setStatus("dbStatus", "System ready. Launching...", "success");
+            setTimeout(function () { window.api.send("activation-complete"); }, 1200);
+          } else {
+            setStatus("dbStatus", result.message || "Setup failed.", "error");
+            setBtnLoading("finishBtn", false, "<span>Initialize System</span><span>✓</span>");
+          }
+        } catch (e) {
+          setStatus("dbStatus", "Critical error during setup.", "error");
+          setBtnLoading("finishBtn", false, "<span>Initialize System</span><span>✓</span>");
+        }
+      });
+
+      function setStatus(id, msg, type) {
+        var el = document.getElementById(id);
+        el.innerText = msg;
+        el.className = "status-text " + type;
+      }
+
+      function setBtnLoading(id, loading, html) {
+        var btn = document.getElementById(id);
+        btn.disabled = loading;
+        btn.innerHTML = html;
+      }
+
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get("mode") === "sync") {
+          document.getElementById("syncOverlay").classList.add("active");
+          document.querySelector(".wizard").style.display = "none";
+        }
+      })();
+
+      document.getElementById("syncRetryBtn").addEventListener("click", async function () {
+        var btn = document.getElementById("syncRetryBtn");
+        var statusEl = document.getElementById("syncStatusText");
+        btn.disabled = true;
+        btn.innerText = "Verifying...";
+        statusEl.className = "sync-status";
+        statusEl.innerText = "Contacting license server...";
+
+        try {
+          var result = await window.api.syncLicense();
+          if (result.success) {
+            statusEl.className = "sync-status success";
+            statusEl.innerText = "License verified successfully. Launching...";
+            setTimeout(function () { window.api.send("activation-complete"); }, 1000);
+          } else {
+            statusEl.className = "sync-status error";
+            statusEl.innerText = "Could not reach server. Please check your internet connection.";
+            btn.disabled = false;
+            btn.innerText = "Retry Verification";
+          }
+        } catch (e) {
+          statusEl.className = "sync-status error";
+          statusEl.innerText = "Verification failed. Please check your connection.";
+          btn.disabled = false;
+          btn.innerText = "Retry Verification";
+        }
+      });
+    </script>
+  </body>
+</html>
