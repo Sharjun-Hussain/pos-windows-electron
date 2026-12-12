@@ -1,57 +1,51 @@
 "use client";
 
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
 import axios from "axios";
-
-import { useSettingsStore } from "@/store/useSettingsStore";
-import { useTranslation } from "@/hooks/useTranslation";
-import { useSettings } from "@/app/hooks/swr/useSettings";
-import { toast } from "sonner";
-import { useTheme } from "next-themes";
-import { useEffect, useState, useMemo, useCallback } from "react";
 import {
-  Globe,
-  Palette,
-  Hash,
-  Save,
-  CreditCard,
-  Search,
   Check,
-  Plus,
-  Trash2,
-  Loader2,
-  Calendar,
-  Clock,
-  DollarSign,
-  Activity,
-  Settings2,
-  Sparkles,
-  Command,
-  ShoppingBag,
-  FileText,
-  Users,
-  MapPin,
-  Monitor,
-  Package,
-  ChevronRight,
-  ChevronDown,
-  Languages,
   Coins,
-  ArrowRight,
-  Sun,
-  Moon,
+  Command,
+  CreditCard,
+  DollarSign,
+  FileText,
+  Globe,
+  Hash,
   Laptop,
-  UserCheck,
-  Brain,
-  Gift,
+  Loader2,
+  Monitor,
+  Moon,
+  Package,
+  Palette,
+  Plus,
+  Search,
+  Settings2,
+  ShoppingBag,
+  Sparkles,
+  Sun,
+  Trash2,
+  Users,
   Zap,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { useTheme } from "next-themes";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useSettings } from "@/app/hooks/swr/useSettings";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -59,41 +53,61 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
+import { useTranslation } from "@/hooks/useTranslation";
+import { cn } from "@/lib/utils";
+import { useSettingsStore } from "@/store/useSettingsStore";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  fieldLabelCls,
+  hintCls,
+  inputCls,
+  SaveBar,
+  SettingsCard,
+  SettingsTabTrigger,
+  selectTriggerCls,
+  switchCls,
+  tabListCls,
+} from "./settings-primitives";
 
 // --- CONSTANTS: Time Zones & Currencies ---
 const DEFAULT_TIMEZONES = [
-  "Etc/UTC", "Pacific/Midway", "Pacific/Honolulu", "America/Anchorage",
-  "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York",
-  "America/Sao_Paulo", "Europe/London", "Europe/Paris", "Europe/Berlin",
-  "Europe/Moscow", "Africa/Cairo", "Africa/Johannesburg", "Asia/Dubai",
-  "Asia/Riyadh", "Asia/Amman", "Asia/Beirut", "Asia/Damascus", "Asia/Baghdad", "Asia/Qatar",
-  "Asia/Karachi", "Asia/Kolkata", "Asia/Bangkok", "Asia/Shanghai",
-  "Asia/Tokyo", "Australia/Sydney", "Pacific/Auckland"
+  "Etc/UTC",
+  "Pacific/Midway",
+  "Pacific/Honolulu",
+  "America/Anchorage",
+  "America/Los_Angeles",
+  "America/Denver",
+  "America/Chicago",
+  "America/New_York",
+  "America/Sao_Paulo",
+  "Europe/London",
+  "Europe/Paris",
+  "Europe/Berlin",
+  "Europe/Moscow",
+  "Africa/Cairo",
+  "Africa/Johannesburg",
+  "Asia/Dubai",
+  "Asia/Riyadh",
+  "Asia/Amman",
+  "Asia/Beirut",
+  "Asia/Damascus",
+  "Asia/Baghdad",
+  "Asia/Qatar",
+  "Asia/Karachi",
+  "Asia/Kolkata",
+  "Asia/Bangkok",
+  "Asia/Shanghai",
+  "Asia/Tokyo",
+  "Australia/Sydney",
+  "Pacific/Auckland",
 ];
 
-const TIMEZONES = typeof Intl !== 'undefined' && Intl.supportedValuesOf 
-  ? Intl.supportedValuesOf('timeZone') 
-  : DEFAULT_TIMEZONES;
+const TIMEZONES =
+  typeof Intl !== "undefined" && Intl.supportedValuesOf
+    ? Intl.supportedValuesOf("timeZone")
+    : DEFAULT_TIMEZONES;
 
 const CURRENCIES = [
   { code: "USD", symbol: "$", name: "US Dollar" },
@@ -114,14 +128,14 @@ const LiveTime = ({ tz, showSeconds = false }) => {
   useEffect(() => {
     let formatter;
     try {
-      formatter = new Intl.DateTimeFormat('en-US', {
+      formatter = new Intl.DateTimeFormat("en-US", {
         timeZone: tz,
-        hour: 'numeric',
-        minute: 'numeric',
-        ...(showSeconds ? { second: 'numeric' } : {}),
-        hour12: true
+        hour: "numeric",
+        minute: "numeric",
+        ...(showSeconds ? { second: "numeric" } : {}),
+        hour12: true,
       });
-    } catch (e) {
+    } catch (_e) {
       return;
     }
     const update = () => setTime(formatter.format(new Date()));
@@ -135,11 +149,15 @@ const LiveTime = ({ tz, showSeconds = false }) => {
 const TimezoneOffset = ({ tz }) => {
   const offset = useMemo(() => {
     try {
-      return new Intl.DateTimeFormat('en-US', {
-        timeZone: tz,
-        timeZoneName: 'shortOffset'
-      }).format(new Date()).split(', ')[1] || 'GMT';
-    } catch (e) {
+      return (
+        new Intl.DateTimeFormat("en-US", {
+          timeZone: tz,
+          timeZoneName: "shortOffset",
+        })
+          .format(new Date())
+          .split(", ")[1] || "GMT"
+      );
+    } catch (_e) {
       return "GMT";
     }
   }, [tz]);
@@ -151,7 +169,7 @@ export function GeneralSettings() {
   const { useModularSettings, updateModularSettings, useGlobalSettings } =
     useSettings();
   const { data: response, isLoading } = useModularSettings("general");
-  const { data: loyaltyResponse, isLoading: isLoyaltyLoading } =
+  const { data: loyaltyResponse } =
     useModularSettings("loyalty");
   const { data: globalData } = useGlobalSettings();
   const { setTheme } = useTheme();
@@ -165,8 +183,10 @@ export function GeneralSettings() {
   const { data: session } = useSession();
   const isSuperAdmin = session?.user?.roles?.includes("Super Admin");
   const [ledgerAccounts, setLedgerAccounts] = useState([]);
+  const VALID_TABS = ["localization", "interface", "prefixes", "inventory"];
+  const rawConfig = searchParams.get("config");
   const [activeTab, setActiveTab] = useState(
-    searchParams.get("config") || "localization",
+    VALID_TABS.includes(rawConfig) ? rawConfig : "localization",
   );
   const [searchTerm, setSearchTerm] = useState("");
   const [isTimezoneOpen, setIsTimezoneOpen] = useState(false);
@@ -176,14 +196,14 @@ export function GeneralSettings() {
 
   useEffect(() => {
     const config = searchParams.get("config");
-    if (config) setActiveTab(config);
+    if (config && VALID_TABS.includes(config)) setActiveTab(config);
   }, [searchParams]);
 
   const handleTabChange = (value) => {
     setActiveTab(value);
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(window.location.search);
     params.set("config", value);
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
   };
 
   const [settings, setSettings] = useState({
@@ -267,7 +287,7 @@ export function GeneralSettings() {
       }));
       fetchOnboarding();
     }
-  }, [response, session?.accessToken, session?.user?.id]);
+  }, [response, session?.accessToken]);
 
   useEffect(() => {
     if (loyaltyResponse?.data) {
@@ -368,7 +388,7 @@ export function GeneralSettings() {
     }
     if (
       !window.confirm(
-        `Overwrite EVERY product's low-stock threshold with ${threshold}? This cannot be undone.`
+        `Overwrite EVERY product's low-stock threshold with ${threshold}? This cannot be undone.`,
       )
     ) {
       return;
@@ -382,7 +402,8 @@ export function GeneralSettings() {
       );
       if (res.data?.status === "success") {
         toast.success(
-          res.data.message || `Applied threshold to ${res.data.data?.updated ?? 0} variant(s)`
+          res.data.message ||
+            `Applied threshold to ${res.data.data?.updated ?? 0} variant(s)`,
         );
       } else {
         toast.error(res.data?.message || "Bulk apply failed");
@@ -394,11 +415,11 @@ export function GeneralSettings() {
   };
 
   const filteredTimezones = useMemo(() => {
-    let term = searchTerm.toLowerCase().replace(/\s/g, '');
-    if (term.includes('srilanka')) term = 'colombo';
-    
+    let term = searchTerm.toLowerCase().replace(/\s/g, "");
+    if (term.includes("srilanka")) term = "colombo";
+
     return TIMEZONES.filter((tz) =>
-      tz.toLowerCase().replace(/_/g, '').includes(term),
+      tz.toLowerCase().replace(/_/g, "").includes(term),
     );
   }, [searchTerm]);
 
@@ -426,32 +447,32 @@ export function GeneralSettings() {
   const generateNextAccountCode = () => {
     const assetAccounts = ledgerAccounts.filter((acc) => acc.type === "asset");
     const codes = assetAccounts
-      .map((acc) => parseInt(acc.code))
-      .filter((c) => !isNaN(c));
+      .map((acc) => parseInt(acc.code, 10))
+      .filter((c) => !Number.isNaN(c));
     const nextCode = codes.length > 0 ? Math.max(...codes) + 1 : 1010;
     return nextCode.toString();
   };
 
   if (isLoading)
     return (
-      <div className="flex flex-col items-center justify-center p-12 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-500/50" />
-        <p className="text-sm font-medium text-muted-foreground">
-          Fetching workspace config...
+      <div className="flex flex-col items-center justify-center py-16 gap-3">
+        <Loader2 className="h-6 w-6 animate-spin text-emerald-600/70" />
+        <p className="text-[13px] font-medium text-gray-500 dark:text-gray-400">
+          Loading settings…
         </p>
       </div>
     );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Tabs
         defaultValue="localization"
         value={activeTab}
         onValueChange={handleTabChange}
         className="w-full"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 dark:border-[#2a2b2e]">
-          <TabsList className="bg-transparent h-auto p-0 flex gap-8 justify-start rounded-none">
+        <div className="flex items-center justify-between gap-4 border-b border-gray-200/70 dark:border-white/[0.07]">
+          <TabsList className={tabListCls}>
             {[
               {
                 id: "localization",
@@ -468,319 +489,318 @@ export function GeneralSettings() {
             ]
               .filter(Boolean)
               .map((tab) => (
-                <TabsTrigger
-                  key={tab.id}
-                  value={tab.id}
-                  className="flex items-center gap-2 rounded-none bg-transparent data-[state=active]:bg-transparent data-[state=active]:text-emerald-600 dark:data-[state=active]:text-emerald-500 data-[state=active]:border-b-2 data-[state=active]:border-emerald-600 dark:data-[state=active]:border-emerald-500 data-[state=active]:shadow-none font-semibold text-sm h-12 px-0 transition-all border-b-2 border-transparent text-muted-foreground hover:text-foreground"
-                >
-                  <tab.icon className="w-4 h-4 transition-colors" />
+                <SettingsTabTrigger key={tab.id} value={tab.id} icon={tab.icon}>
                   {tab.label}
-                </TabsTrigger>
+                </SettingsTabTrigger>
               ))}
           </TabsList>
 
-          <Button
-            onClick={handleSave}
-            disabled={isSaving || !hasPermission(PERMISSIONS.SETTINGS_GENERAL)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white h-9 px-5 rounded-md font-semibold text-xs transition-all active:scale-95 gap-2 mb-2 sm:mb-0"
-          >
-            {isSaving ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Save className="w-3.5 h-3.5" />
-            )}
-            {isSaving ? t("common.saving") : t("common.save")}
-          </Button>
+          <SaveBar
+            onSave={handleSave}
+            isSaving={isSaving}
+            disabled={!hasPermission(PERMISSIONS.SETTINGS_GENERAL)}
+            saveLabel={t("common.save")}
+            savingLabel={t("common.saving")}
+            className="pt-0"
+          />
         </div>
 
         {/* 1. REGION & FINANCE */}
         <TabsContent
           value="localization"
-          className="mt-6 space-y-6 outline-none animate-in fade-in slide-in-from-bottom-2"
+          className="mt-4 space-y-3 outline-none animate-in fade-in slide-in-from-bottom-2"
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Bento Box 1: Operational Basis */}
-            <div className="relative overflow-hidden rounded-2xl border border-[#e1e3e5] dark:border-[#2a2b2e] bg-white dark:bg-[#1a1b1e] shadow-xs transition-all">
-              
-              <div className="p-6 border-b border-[#e1e3e5] dark:border-[#2a2b2e] flex items-start gap-4">
-                <div className="h-10 w-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <Globe className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                    {t("settings.operational_basis") || "Operational Basis"}
-                  </h3>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                    {t("settings.language_time_formats") || "Language, Time & Formats"}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="p-6 space-y-5 relative z-10">
-                <div className="space-y-2">
-                  <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300">
-                    {t("settings.language") || "System Language"}
-                  </Label>
-                  <Select
-                    value={settings.localization.language}
-                    onValueChange={(v) =>
-                      updateSetting("localization", "language", v)
-                    }
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {/* Language, Date & Time */}
+            <SettingsCard
+              icon={Globe}
+              title={t("settings.operational_basis") || "Language, Date & Time"}
+              description={
+                t("settings.language_time_formats") ||
+                "Language, Time & Formats"
+              }
+              bodyClassName="p-4 sm:p-5 space-y-4 relative z-10"
+            >
+              <div className="space-y-2">
+                <Label className={fieldLabelCls}>
+                  {t("settings.language") || "System Language"}
+                </Label>
+                <Select
+                  value={settings.localization.language}
+                  onValueChange={(v) =>
+                    updateSetting("localization", "language", v)
+                  }
+                >
+                  <SelectTrigger
+                    className={cn(
+                      selectTriggerCls,
+                      "focus:ring-emerald-500/20",
+                    )}
                   >
-                    <SelectTrigger className="h-11 border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/50 dark:bg-[#141518]/50 rounded-lg font-medium text-sm text-foreground focus:ring-emerald-500/20 shadow-sm transition-all hover:bg-white dark:hover:bg-[#1a1b1e]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-lg">
-                      <SelectItem value="en">English (US)</SelectItem>
-                      <SelectItem value="ta">Tamil (தமிழ்)</SelectItem>
-                      <SelectItem value="ar">Arabic (العربية)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-lg">
+                    <SelectItem value="en">English (US)</SelectItem>
+                    <SelectItem value="ta">Tamil (தமிழ்)</SelectItem>
+                    <SelectItem value="ar">Arabic (العربية)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                <div className="space-y-2">
-                  <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300">
-                    {t("settings.timezone") || "System Time Zone"}
-                  </Label>
-                  <Dialog open={isTimezoneOpen} onOpenChange={setIsTimezoneOpen}>
-                    <DialogTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-between h-11 px-3 border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/50 dark:bg-[#141518]/50 rounded-lg font-medium text-sm text-foreground hover:bg-white dark:hover:bg-[#1a1b1e] transition-all shadow-sm flex items-center group"
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <span className="truncate">{settings.localization.timeZone}</span>
-                          <span className="text-[10px] text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded font-bold tabular-nums whitespace-nowrap shadow-sm">
-                            <LiveTime tz={settings.localization.timeZone} showSeconds={true} />
-                          </span>
-                        </div>
-                        <Search className="w-4 h-4 text-slate-400 group-hover:text-emerald-500 shrink-0 transition-colors" />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="rounded-2xl border-slate-200 dark:border-[#2a2b2e] bg-white dark:bg-[#141518] shadow-2xl p-0 overflow-hidden max-w-md">
-                      <DialogHeader className="p-6 pb-0">
-                        <DialogTitle className="text-lg font-bold text-slate-900 dark:text-white">
-                          Time Zone Basis
-                        </DialogTitle>
-                        <DialogDescription className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
-                          Search the global registry
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="p-6 pt-4">
-                        <div className="relative group">
-                          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-emerald-500 transition-colors" />
-                          <Input
-                            placeholder="Search timezones..."
-                            className="h-11 pl-11 rounded-lg border-slate-200 dark:border-[#2a2b2e] bg-slate-50 dark:bg-[#1a1b1e] text-sm font-medium focus-visible:ring-emerald-500"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+              <div className="space-y-2">
+                <Label className={fieldLabelCls}>
+                  {t("settings.timezone") || "System Time Zone"}
+                </Label>
+                <Dialog open={isTimezoneOpen} onOpenChange={setIsTimezoneOpen}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-between h-10 px-3 border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#16171a] rounded-md font-medium text-sm text-foreground hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-colors flex items-center group"
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="truncate">
+                          {settings.localization.timeZone}
+                        </span>
+                        <span className="text-[10px] text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded font-bold tabular-nums whitespace-nowrap shadow-sm">
+                          <LiveTime
+                            tz={settings.localization.timeZone}
+                            showSeconds={true}
                           />
-                        </div>
-                        <ScrollArea className="h-80 mt-4 rounded-lg border border-slate-100 dark:border-[#2a2b2e] p-2 bg-slate-50/50 dark:bg-[#1a1b1e]/50">
-                          {filteredTimezones.map((tz) => (
-                            <div
-                              key={tz}
-                              className={cn(
-                                "p-3 hover:bg-white dark:hover:bg-slate-950 cursor-pointer rounded-lg transition-all flex flex-col gap-1 border border-transparent shadow-sm mb-1",
-                                settings.localization.timeZone === tz 
-                                  ? "bg-emerald-50/80 dark:bg-emerald-500/10 border-emerald-200/50 dark:border-emerald-500/20 shadow-none" 
-                                  : "hover:border-slate-200/50 dark:hover:border-slate-800"
-                              )}
-                              onClick={() => {
-                                updateSetting("localization", "timeZone", tz);
-                                setIsTimezoneOpen(false);
-                              }}
-                            >
-                              <div className="flex justify-between items-center">
-                                <div className="flex items-center gap-2">
-                                  <span className={cn("text-sm font-bold", settings.localization.timeZone === tz ? "text-emerald-700 dark:text-emerald-400" : "text-slate-700 dark:text-slate-200")}>
-                                    {tz.replace(/_/g, ' ')}
-                                  </span>
-                                  <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 tabular-nums">
-                                    (<TimezoneOffset tz={tz} />)
-                                  </span>
-                                </div>
-                                {settings.localization.timeZone === tz && <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-500 drop-shadow-sm" />}
-                              </div>
-                              <div className={cn("text-[11px] font-bold tabular-nums tracking-tight", settings.localization.timeZone === tz ? "text-emerald-600/80 dark:text-emerald-400/80" : "text-slate-500 dark:text-slate-400")}>
-                                <LiveTime tz={tz} showSeconds={false} />
-                              </div>
-                            </div>
-                          ))}
-                        </ScrollArea>
+                        </span>
                       </div>
-                    </DialogContent>
-                  </Dialog>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300">
-                      {t("settings.date_format") || "Date Format"}
-                    </Label>
-                    <Select
-                      value={settings.localization.dateFormat}
-                      onValueChange={(v) =>
-                        updateSetting("localization", "dateFormat", v)
-                      }
-                    >
-                      <SelectTrigger className="h-11 border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/50 dark:bg-[#141518]/50 rounded-lg font-medium text-sm text-foreground shadow-sm transition-all hover:bg-white dark:hover:bg-[#1a1b1e]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-lg">
-                        <SelectItem value="dmy">DD/MM/YYYY</SelectItem>
-                        <SelectItem value="mdy">MM/DD/YYYY</SelectItem>
-                        <SelectItem value="ymd">YYYY/MM/DD</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300">
-                      {t("settings.time_format") || "Time Format"}
-                    </Label>
-                    <Select
-                      value={settings.localization.timeFormat}
-                      onValueChange={(v) =>
-                        updateSetting("localization", "timeFormat", v)
-                      }
-                    >
-                      <SelectTrigger className="h-11 border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/50 dark:bg-[#141518]/50 rounded-lg font-medium text-sm text-foreground shadow-sm transition-all hover:bg-white dark:hover:bg-[#1a1b1e]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-lg">
-                        <SelectItem value="12">12 Hour (AM/PM)</SelectItem>
-                        <SelectItem value="24">24 Hour (ISO)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
+                      <Search className="w-4 h-4 text-gray-400 group-hover:text-emerald-500 shrink-0 transition-colors" />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="rounded-lg border-gray-200 dark:border-[#2a2b2e] bg-white dark:bg-[#141518] shadow-2xl p-0 overflow-hidden max-w-md">
+                    <DialogHeader className="p-4 sm:p-5 pb-0">
+                      <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white">
+                        Time Zone
+                      </DialogTitle>
+                      <DialogDescription className="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1">
+                        Search by city, region or UTC offset
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="p-4 sm:p-5 pt-4">
+                      <div className="relative group">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-emerald-500 transition-colors" />
+                        <Input
+                          placeholder="Search time zones..."
+                          className="h-10 pl-10 rounded-md border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#16171a] text-sm font-medium focus-visible:ring-emerald-500/30"
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                      </div>
+                      <ScrollArea className="h-80 mt-4 rounded-lg border border-gray-100 dark:border-[#2a2b2e] p-2 bg-gray-50/50 dark:bg-[#1a1b1e]/50">
+                        {filteredTimezones.map((tz) => (
+                          <div
+                            key={tz}
+                            className={cn(
+                              "p-3 hover:bg-white dark:hover:bg-gray-950 cursor-pointer rounded-lg transition-all flex flex-col gap-1 border border-transparent shadow-sm mb-1",
+                              settings.localization.timeZone === tz
+                                ? "bg-emerald-50/80 dark:bg-emerald-500/10 border-emerald-200/50 dark:border-emerald-500/20 shadow-none"
+                                : "hover:border-gray-200/50 dark:hover:border-gray-800",
+                            )}
+                            onClick={() => {
+                              updateSetting("localization", "timeZone", tz);
+                              setIsTimezoneOpen(false);
+                            }}
+                          >
+                            <div className="flex justify-between items-center">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={cn(
+                                    "text-sm font-bold",
+                                    settings.localization.timeZone === tz
+                                      ? "text-emerald-700 dark:text-emerald-400"
+                                      : "text-gray-700 dark:text-gray-200",
+                                  )}
+                                >
+                                  {tz.replace(/_/g, " ")}
+                                </span>
+                                <span className="text-[10px] font-medium text-gray-400 dark:text-gray-500 tabular-nums">
+                                  (<TimezoneOffset tz={tz} />)
+                                </span>
+                              </div>
+                              {settings.localization.timeZone === tz && (
+                                <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-500 drop-shadow-sm" />
+                              )}
+                            </div>
+                            <div
+                              className={cn(
+                                "text-[11px] font-bold tabular-nums tracking-tight",
+                                settings.localization.timeZone === tz
+                                  ? "text-emerald-600/80 dark:text-emerald-400/80"
+                                  : "text-gray-500 dark:text-gray-400",
+                              )}
+                            >
+                              <LiveTime tz={tz} showSeconds={false} />
+                            </div>
+                          </div>
+                        ))}
+                      </ScrollArea>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
-            </div>
 
-            {/* Bento Box 2: Fiscal Nexus */}
-            <div className="relative overflow-hidden rounded-2xl border border-[#e1e3e5] dark:border-[#2a2b2e] bg-white dark:bg-[#1a1b1e] shadow-xs transition-all">
-              
-              <div className="p-6 border-b border-[#e1e3e5] dark:border-[#2a2b2e] flex items-start gap-4">
-                <div className="h-10 w-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-500">
-                  <Coins className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                    {t("settings.fiscal_nexus") || "Fiscal Nexus"}
-                  </h3>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                    {t("settings.currency_tax_protocols") || "Currency & Tax Protocols"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-6 space-y-5 relative z-10">
+              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300">
-                    {t("settings.trading_currency") || "Trading Currency"}
+                  <Label className={fieldLabelCls}>
+                    {t("settings.date_format") || "Date Format"}
                   </Label>
                   <Select
-                    value={settings.localization.currency}
+                    value={settings.localization.dateFormat}
                     onValueChange={(v) =>
-                      updateSetting("localization", "currency", v)
+                      updateSetting("localization", "dateFormat", v)
                     }
                   >
-                    <SelectTrigger className="h-11 border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/50 dark:bg-[#141518]/50 rounded-lg font-medium text-sm text-foreground shadow-sm transition-all hover:bg-white dark:hover:bg-[#1a1b1e]">
+                    <SelectTrigger className={selectTriggerCls}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="rounded-lg">
-                      {CURRENCIES.map((c) => (
-                        <SelectItem key={c.code} value={c.code}>
-                          {c.code} — {c.name}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="dmy">DD/MM/YYYY</SelectItem>
+                      <SelectItem value="mdy">MM/DD/YYYY</SelectItem>
+                      <SelectItem value="ymd">YYYY/MM/DD</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300">
-                      {t("settings.placement") || "Placement"}
-                    </Label>
-                    <Select
-                      value={settings.finance.currencyPos}
-                      onValueChange={(v) =>
-                        updateSetting("finance", "currencyPos", v)
-                      }
-                    >
-                      <SelectTrigger className="h-11 border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/50 dark:bg-[#141518]/50 rounded-lg font-medium text-sm text-foreground shadow-sm transition-all hover:bg-white dark:hover:bg-[#1a1b1e]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-lg">
-                        <SelectItem value="before">Leading ($XXX)</SelectItem>
-                        <SelectItem value="after">Trailing (XXX$)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300">
-                      {t("settings.fy_start") || "FY Start"}
-                    </Label>
-                    <Select
-                      value={settings.finance.fyStart}
-                      onValueChange={(v) =>
-                        updateSetting("finance", "fyStart", v)
-                      }
-                    >
-                      <SelectTrigger className="h-11 border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/50 dark:bg-[#141518]/50 rounded-lg font-medium text-sm text-foreground shadow-sm transition-all hover:bg-white dark:hover:bg-[#1a1b1e]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-lg">
-                        <SelectItem value="jan">January 01</SelectItem>
-                        <SelectItem value="apr">April 01</SelectItem>
-                        <SelectItem value="jul">July 01</SelectItem>
-                        <SelectItem value="oct">October 01</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div className="space-y-2">
+                  <Label className={fieldLabelCls}>
+                    {t("settings.time_format") || "Time Format"}
+                  </Label>
+                  <Select
+                    value={settings.localization.timeFormat}
+                    onValueChange={(v) =>
+                      updateSetting("localization", "timeFormat", v)
+                    }
+                  >
+                    <SelectTrigger className={selectTriggerCls}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-lg">
+                      <SelectItem value="12">12 Hour (AM/PM)</SelectItem>
+                      <SelectItem value="24">24 Hour (ISO)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
+              </div>
+            </SettingsCard>
 
-                <div className="pt-5 border-t border-slate-100 dark:border-[#2a2b2e]/60 space-y-5">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                      <Label className="text-sm font-semibold text-slate-900 dark:text-slate-200 leading-none">
-                        {t("settings.tax_calculation") || "Tax Calculation"}
-                      </Label>
-                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        {t("settings.apply_global_tax") || "Apply global tax to all sales"}
-                      </p>
-                    </div>
-                    <Switch
-                      checked={settings.finance.enableTax !== false}
-                      onCheckedChange={(c) =>
-                        updateSetting("finance", "enableTax", c)
+            {/* Currency & Taxes */}
+            <SettingsCard
+              icon={Coins}
+              tint="amber"
+              title={t("settings.fiscal_nexus") || "Currency & Taxes"}
+              description={
+                t("settings.currency_tax_protocols") ||
+                "Currency & Tax Protocols"
+              }
+              bodyClassName="p-4 sm:p-5 space-y-4 relative z-10"
+            >
+              <div className="space-y-2">
+                <Label className={fieldLabelCls}>
+                  {t("settings.trading_currency") || "Trading Currency"}
+                </Label>
+                <Select
+                  value={settings.localization.currency}
+                  onValueChange={(v) =>
+                    updateSetting("localization", "currency", v)
+                  }
+                >
+                  <SelectTrigger className={selectTriggerCls}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-lg">
+                    {CURRENCIES.map((c) => (
+                      <SelectItem key={c.code} value={c.code}>
+                        {c.code} — {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className={fieldLabelCls}>
+                    {t("settings.placement") || "Placement"}
+                  </Label>
+                  <Select
+                    value={settings.finance.currencyPos}
+                    onValueChange={(v) =>
+                      updateSetting("finance", "currencyPos", v)
+                    }
+                  >
+                    <SelectTrigger className={selectTriggerCls}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-lg">
+                      <SelectItem value="before">Leading ($XXX)</SelectItem>
+                      <SelectItem value="after">Trailing (XXX$)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className={fieldLabelCls}>
+                    {t("settings.fy_start") || "FY Start"}
+                  </Label>
+                  <Select
+                    value={settings.finance.fyStart}
+                    onValueChange={(v) =>
+                      updateSetting("finance", "fyStart", v)
+                    }
+                  >
+                    <SelectTrigger className={selectTriggerCls}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-lg">
+                      <SelectItem value="jan">January 01</SelectItem>
+                      <SelectItem value="apr">April 01</SelectItem>
+                      <SelectItem value="jul">July 01</SelectItem>
+                      <SelectItem value="oct">October 01</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="pt-5 border-t border-gray-100 dark:border-[#2a2b2e]/60 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label className="text-[13px] font-semibold text-gray-800 dark:text-gray-200 leading-none">
+                      {t("settings.tax_calculation") || "Tax Calculation"}
+                    </Label>
+                    <p className={hintCls}>
+                      {t("settings.apply_global_tax") ||
+                        "Apply global tax to all sales"}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={settings.finance.enableTax !== false}
+                    onCheckedChange={(c) =>
+                      updateSetting("finance", "enableTax", c)
+                    }
+                    className="data-[state=checked]:bg-amber-500 shadow-sm"
+                  />
+                </div>
+                {settings.finance.enableTax !== false && (
+                  <div className="space-y-2 animate-in slide-in-from-top-2 fade-in">
+                    <Label className={fieldLabelCls}>Global Tax Rate (%)</Label>
+                    <Input
+                      type="number"
+                      className="h-10 border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#16171a] font-medium text-sm text-foreground focus-visible:ring-amber-500/30 shadow-none transition-colors rounded-md"
+                      value={settings.finance.taxRate}
+                      onChange={(e) =>
+                        updateSetting("finance", "taxRate", e.target.value)
                       }
-                      className="data-[state=checked]:bg-amber-500 shadow-sm"
+                      placeholder="e.g. 8"
                     />
                   </div>
-                  {settings.finance.enableTax !== false && (
-                    <div className="space-y-2 animate-in slide-in-from-top-2 fade-in">
-                      <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300">
-                        Global Tax Rate (%)
-                      </Label>
-                      <Input
-                        type="number"
-                        className="h-11 border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/50 dark:bg-[#141518]/50 font-medium text-sm text-foreground focus-visible:ring-amber-500 shadow-sm transition-all rounded-lg"
-                        value={settings.finance.taxRate}
-                        onChange={(e) =>
-                          updateSetting("finance", "taxRate", e.target.value)
-                        }
-                        placeholder="e.g. 8"
-                      />
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
-            </div>
+            </SettingsCard>
 
             {/* THE "REFERENCE" TOGGLE BOX */}
-            <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-slate-50/60 dark:bg-[#141518]/70 border border-[#e1e3e5] dark:border-[#2a2b2e] rounded-xl shadow-xs">
+            <div className="col-span-full grid grid-cols-1 lg:grid-cols-2 gap-3 p-4 bg-gray-50/70 dark:bg-white/[0.03] border border-gray-200/80 dark:border-white/[0.07] rounded-lg">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div
@@ -788,17 +808,17 @@ export function GeneralSettings() {
                       "h-10 w-10 rounded-lg flex items-center justify-center transition-all shrink-0",
                       settings.personal_onboarding_enabled
                         ? "bg-emerald-600 text-white"
-                        : "bg-slate-200 text-slate-400 dark:bg-slate-800",
+                        : "bg-gray-200 text-gray-400 dark:bg-gray-800",
                     )}
                   >
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[13px] font-medium text-slate-900 dark:text-white  ">
+                    <span className="text-[13px] font-medium text-gray-900 dark:text-white">
                       Personal Guidance
                     </span>
-                    <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-                      Interactive tour for this session
+                    <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+                      Interactive product tour for this session
                     </p>
                   </div>
                 </div>
@@ -811,34 +831,34 @@ export function GeneralSettings() {
                       personal_onboarding_enabled: v,
                     }));
                   }}
-                  className="data-[state=checked]:bg-emerald-600"
+                  className={switchCls}
                 />
               </div>
 
               {isSuperAdmin && (
-                <div className="flex items-center justify-between md:pl-6 md:border-l border-slate-200 dark:border-[#2a2b2e]">
+                <div className="flex items-center justify-between md:pl-6 md:border-l border-gray-200 dark:border-[#2a2b2e]">
                   <div className="flex items-center gap-4">
                     <div
                       className={cn(
                         "h-10 w-10 rounded-lg flex items-center justify-center transition-all shrink-0",
                         settings.force_onboarding
                           ? "bg-emerald-600 text-white"
-                          : "bg-slate-200 text-slate-400 dark:bg-slate-800",
+                          : "bg-gray-200 text-gray-400 dark:bg-gray-800",
                       )}
                     >
                       <Monitor className="w-5 h-5" />
                     </div>
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2">
-                        <span className="text-[13px] font-medium text-slate-900 dark:text-white  ">
+                        <span className="text-[13px] font-medium text-gray-900 dark:text-white">
                           Global Force
                         </span>
                         <Badge className="text-[9px] h-4 px-1.5 bg-emerald-500 text-white border-none font-medium ">
                           Admin
                         </Badge>
                       </div>
-                      <p className="text-[10px] text-slate-400 font-medium mt-0.5">
-                        Override all system members
+                      <p className="text-[11px] text-gray-500 font-medium mt-0.5">
+                        Override the setting for every workspace member
                       </p>
                     </div>
                   </div>
@@ -847,26 +867,33 @@ export function GeneralSettings() {
                     onCheckedChange={(v) =>
                       setSettings((prev) => ({ ...prev, force_onboarding: v }))
                     }
-                    className="data-[state=checked]:bg-emerald-600"
+                    className={switchCls}
                   />
                 </div>
               )}
             </div>
           </div>
 
-          <Card className="border-slate-200 dark:border-[#2a2b2e] shadow-sm rounded-lg overflow-hidden bg-card">
-            <CardHeader className="py-3 px-6 border-b border-slate-50 dark:border-[#2a2b2e]/50 bg-gray-50/50 dark:bg-[#1a1b1e]/50 flex flex-row items-center justify-between space-y-0">
-              <div className="flex items-center gap-3">
+          <SettingsCard
+            className="bg-card"
+            headerClassName="py-3.5 bg-gray-50/70 dark:bg-white/[0.03] items-center justify-between space-y-0"
+            title={
+              <span className="flex items-center gap-3">
                 <CreditCard className="h-4 w-4 text-emerald-600" />
-                <div>
-                  <CardTitle className="text-sm font-medium text-foreground  ">
-                    {t("settings.bank_payment_accounts") || "Bank & Payment Accounts"}
-                  </CardTitle>
-                  <CardDescription className="text-[10px] font-medium text-slate-400 mt-0.5  ">
-                    {t("settings.financial_settlements") || "Financial settlements registry"}
-                  </CardDescription>
-                </div>
-              </div>
+                <span className="text-sm font-medium text-foreground">
+                  {t("settings.bank_payment_accounts") ||
+                    "Bank & Payment Accounts"}
+                </span>
+              </span>
+            }
+            description={
+              <span className="text-[10px] font-medium text-gray-400">
+                {t("settings.financial_settlements") ||
+                  "Bank accounts for payments"}
+              </span>
+            }
+            bodyClassName="p-4 sm:p-5"
+            action={
               <Dialog>
                 <DialogTrigger asChild>
                   <Button
@@ -874,16 +901,19 @@ export function GeneralSettings() {
                     variant="outline"
                     className="h-8 px-3 border-emerald-600/20 text-emerald-600 hover:bg-emerald-50 transition-all font-medium text-[11px] gap-1.5  "
                   >
-                    <Plus className="w-3.5 h-3.5" /> {t("settings.register_account") || "Register Account"}
+                    <Plus className="w-3.5 h-3.5" />{" "}
+                    {t("settings.register_account") || "Register Account"}
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="rounded-xl border-slate-200 dark:border-[#2a2b2e] bg-white dark:bg-[#141518] shadow-2xl p-0 overflow-hidden max-w-md">
-                  <DialogHeader className="p-6 pb-0">
+                <DialogContent className="rounded-lg border-gray-200 dark:border-[#2a2b2e] bg-white dark:bg-[#141518] shadow-2xl p-0 overflow-hidden max-w-md">
+                  <DialogHeader className="p-4 sm:p-5 pb-0">
                     <DialogTitle className="text-base font-medium text-foreground  ">
-                      {t("settings.register_new_account") || "Register New Account"}
+                      {t("settings.register_new_account") ||
+                        "Register New Account"}
                     </DialogTitle>
-                    <DialogDescription className="text-[10px] font-medium   text-slate-400 mt-1">
-                      {t("settings.automatic_link_ledger") || "Automatic link to financial ledger"}
+                    <DialogDescription className="text-[10px] font-medium   text-gray-400 mt-1">
+                      {t("settings.automatic_link_ledger") ||
+                        "Automatic link to financial ledger"}
                     </DialogDescription>
                   </DialogHeader>
                   <form
@@ -950,36 +980,42 @@ export function GeneralSettings() {
                         setIsCreatingLedger(false);
                       }
                     }}
-                    className="p-6 space-y-4"
+                    className="p-4 sm:p-5 space-y-4"
                   >
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] font-medium text-slate-400  ">
-                        {t("settings.institutional_title") || "Institutional Title"}
+                      <Label className="text-[12px] font-medium text-gray-500 dark:text-gray-400 ">
+                        {t("settings.institutional_title") || "Account name"}
                       </Label>
                       <Input
                         name="name"
                         placeholder="e.g. Primary Savings"
-                        className="h-10 rounded-md border-slate-200 dark:border-[#2a2b2e] bg-white dark:bg-[#1a1b1e] font-medium focus-visible:ring-emerald-500"
+                        className={cn(
+                          inputCls,
+                          "focus-visible:ring-emerald-500/30",
+                        )}
                         required
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] font-medium text-slate-400  ">
+                      <Label className="text-[12px] font-medium text-gray-500 dark:text-gray-400 ">
                         {t("settings.account_no") || "Account No"}
                       </Label>
                       <Input
                         name="accountNo"
                         placeholder="**** 4242"
-                        className="h-10 rounded-md border-slate-200 dark:border-[#2a2b2e] bg-white dark:bg-[#1a1b1e] font-medium focus-visible:ring-emerald-500"
+                        className={cn(
+                          inputCls,
+                          "focus-visible:ring-emerald-500/30",
+                        )}
                         required
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label className="text-[11px] font-medium text-slate-400  ">
+                      <Label className="text-[12px] font-medium text-gray-500 dark:text-gray-400 ">
                         {t("settings.currency") || "Currency"}
                       </Label>
                       <Select name="currency" defaultValue="LKR">
-                        <SelectTrigger className="h-10 border-slate-200 dark:border-[#2a2b2e] bg-white dark:bg-[#1a1b1e] rounded-md font-medium text-sm text-foreground">
+                        <SelectTrigger className={selectTriggerCls}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent className="rounded-md">
@@ -1003,397 +1039,363 @@ export function GeneralSettings() {
                             {t("common.saving") || "Syncing..."}
                           </>
                         ) : (
-                          t("settings.register_bank_account") || "Register Bank Account"
+                          t("settings.register_bank_account") ||
+                          "Register Bank Account"
                         )}
                       </Button>
                     </DialogFooter>
                   </form>
                 </DialogContent>
               </Dialog>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {!settings.bankAccounts ||
-                settings.bankAccounts.length === 0 ? (
-                  <div className="md:col-span-2 flex flex-col items-center justify-center py-10 rounded-md border border-dashed border-slate-200 dark:border-[#2a2b2e] bg-slate-50/50 dark:bg-[#1a1b1e]/50">
-                    <p className="text-[11px] font-medium text-slate-400  ">
-                      {t("settings.no_accounts_discovered") || "No operational accounts discovered"}
-                    </p>
-                  </div>
-                ) : (
-                  settings.bankAccounts.map((acc) => (
-                    <div
-                      key={acc.id}
-                      className="flex items-center justify-between p-3 border border-slate-100 dark:border-[#2a2b2e] rounded-lg bg-white dark:bg-[#1a1b1e]/50 hover:bg-slate-50 transition-all group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 rounded-lg flex items-center justify-center shrink-0">
-                          <CreditCard className="w-4 h-4" />
+            }
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {!settings.bankAccounts || settings.bankAccounts.length === 0 ? (
+                <div className="col-span-full flex flex-col items-center justify-center py-10 rounded-md border border-dashed border-gray-200 dark:border-[#2a2b2e] bg-gray-50/50 dark:bg-[#1a1b1e]/50">
+                  <p className="text-[12px] font-medium text-gray-500 dark:text-gray-400 ">
+                    {t("settings.no_accounts_discovered") ||
+                      "No bank accounts added yet"}
+                  </p>
+                </div>
+              ) : (
+                settings.bankAccounts.map((acc) => (
+                  <div
+                    key={acc.id}
+                    className="flex items-center justify-between p-3 border border-gray-100 dark:border-[#2a2b2e] rounded-lg bg-white dark:bg-[#1a1b1e]/50 hover:bg-gray-50 transition-all group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="h-9 w-9 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 rounded-lg flex items-center justify-center shrink-0">
+                        <CreditCard className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="font-medium text-xs text-gray-900 dark:text-white leading-none">
+                          {acc.name}
                         </div>
-                        <div>
-                          <div className="font-medium text-xs text-slate-900 dark:text-white leading-none">
-                            {acc.name}
-                          </div>
-                          <div className="text-[10px] font-medium text-slate-400 mt-1.5 flex items-center gap-2">
-                            <span className="font-mono">{acc.accountNo}</span>
-                            <span className="text-emerald-600/50">•</span>
-                            <span className="text-emerald-600">
-                              {acc.currency}
-                            </span>
-                          </div>
+                        <div className="text-[10px] font-medium text-gray-400 mt-1.5 flex items-center gap-2">
+                          <span className="font-mono">{acc.accountNo}</span>
+                          <span className="text-emerald-600/50">•</span>
+                          <span className="text-emerald-600">
+                            {acc.currency}
+                          </span>
                         </div>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-all"
-                        onClick={() => {
-                          setSettings((prev) => ({
-                            ...prev,
-                            bankAccounts: prev.bankAccounts.filter(
-                              (a) => a.id !== acc.id,
-                            ),
-                          }));
-                        }}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
                     </div>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-gray-300 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-all"
+                      onClick={() => {
+                        setSettings((prev) => ({
+                          ...prev,
+                          bankAccounts: prev.bankAccounts.filter(
+                            (a) => a.id !== acc.id,
+                          ),
+                        }));
+                      }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
+          </SettingsCard>
         </TabsContent>
 
         {/* 2. INTERFACE */}
         <TabsContent
           value="interface"
-          className="mt-6 space-y-6 outline-none animate-in fade-in slide-in-from-bottom-2"
+          className="mt-4 space-y-3 outline-none animate-in fade-in slide-in-from-bottom-2"
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Bento Box 1: Look & Feel */}
-            <div className="relative overflow-hidden rounded-2xl border border-[#e1e3e5] dark:border-[#2a2b2e] bg-white dark:bg-[#1a1b1e] shadow-xs transition-all">
-              
-              <div className="p-6 border-b border-[#e1e3e5] dark:border-[#2a2b2e] flex items-start gap-4">
-                <div className="h-10 w-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <Palette className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">Look & Feel</h3>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                    Environmental appearance and scaling
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-6 space-y-8 relative z-10">
-                {/* Appearance Mode */}
-                <div className="space-y-3">
-                  <Label className="text-xs font-semibold text-slate-900 dark:text-slate-200">
-                    Appearance Mode
-                  </Label>
-                  <div className="grid grid-cols-3 gap-2 p-1.5 bg-slate-100/60 dark:bg-[#141518]/70 backdrop-blur-md rounded-xl border border-[#e1e3e5] dark:border-[#2a2b2e] shadow-xs">
-                    {[
-                      { id: "light", label: "Light", icon: Sun },
-                      { id: "dark", label: "Dark", icon: Moon },
-                      { id: "system", label: "System", icon: Laptop },
-                    ].map((mode) => {
-                      const Icon = mode.icon;
-                      const isActive = settings.interface.theme === mode.id;
-                      return (
-                        <button
-                          key={mode.id}
-                          onClick={() => updateSetting("interface", "theme", mode.id)}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {/* Look & Feel */}
+            <SettingsCard
+              icon={Palette}
+              title="Look & Feel"
+              description="Theme, appearance & text size"
+              bodyClassName="p-4 sm:p-5 space-y-4 relative z-10"
+            >
+              {/* Appearance Mode */}
+              <div className="space-y-3">
+                <Label className="text-[13px] font-semibold text-gray-800 dark:text-gray-200">
+                  Appearance Mode
+                </Label>
+                <div className="grid grid-cols-3 gap-2 p-1.5 bg-gray-100/60 dark:bg-[#141518]/70 backdrop-blur-md rounded-lg border border-[#e1e3e5] dark:border-[#2a2b2e] shadow-none">
+                  {[
+                    { id: "light", label: "Light", icon: Sun },
+                    { id: "dark", label: "Dark", icon: Moon },
+                    { id: "system", label: "System", icon: Laptop },
+                  ].map((mode) => {
+                    const Icon = mode.icon;
+                    const isActive = settings.interface.theme === mode.id;
+                    return (
+                      <button
+                        type="button"
+                        key={mode.id}
+                        onClick={() =>
+                          updateSetting("interface", "theme", mode.id)
+                        }
+                        className={cn(
+                          "flex items-center justify-center gap-2 py-4 rounded-lg text-xs font-bold transition-all border outline-none",
+                          isActive
+                            ? "bg-white dark:bg-gray-800 text-emerald-600 dark:text-emerald-400 shadow-sm border-gray-200/60 dark:border-gray-700 ring-1 ring-black/5 dark:ring-white/5"
+                            : "text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 border-transparent hover:bg-gray-200/30 dark:hover:bg-gray-800/30",
+                        )}
+                      >
+                        <Icon
                           className={cn(
-                            "flex items-center justify-center gap-2 py-4 rounded-lg text-xs font-bold transition-all border outline-none",
+                            "h-4 w-4",
                             isActive
-                              ? "bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm border-slate-200/60 dark:border-slate-700 ring-1 ring-black/5 dark:ring-white/5"
-                              : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border-transparent hover:bg-slate-200/30 dark:hover:bg-slate-800/30",
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-gray-400",
                           )}
-                        >
-                          <Icon
-                            className={cn(
-                              "h-4 w-4",
-                              isActive
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-slate-400",
-                            )}
-                          />
-                          {mode.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Universal Scaling */}
-                <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-[#2a2b2e]/60">
-                  <div className="flex justify-between items-start">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-semibold text-slate-900 dark:text-slate-200">
-                        Universal Scaling
-                      </Label>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                        Global typography size adjustment
-                      </p>
-                    </div>
-                    <span className="font-bold tabular-nums text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-200/50 dark:border-emerald-500/20 shadow-sm">
-                      {settings.interface.fontSize}px
-                    </span>
-                  </div>
-                  <Slider
-                    value={[settings.interface.fontSize]}
-                    max={18}
-                    min={12}
-                    step={1}
-                    onValueChange={(val) =>
-                      updateSetting("interface", "fontSize", val[0])
-                    }
-                    className="py-2 cursor-grab active:cursor-grabbing"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Bento Box 2: Workspace Experience */}
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/40 dark:bg-[#1a1b1e]/40 backdrop-blur-xl shadow-xs transition-all">
-              
-              <div className="p-6 border-b border-slate-100 dark:border-[#2a2b2e]/60 flex items-start gap-4">
-                <div className="h-10 w-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-gradient-to-br from-rose-500/10 to-orange-500/10 text-rose-600 dark:text-rose-400 shadow-inner">
-                  <Zap className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">Workspace Experience</h3>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                    Performance & interaction feedback
-                  </p>
+                        />
+                        {mode.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="p-6 space-y-0 relative z-10">
-                <div className="flex items-center justify-between py-4">
+              {/* Universal Scaling */}
+              <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-[#2a2b2e]/60">
+                <div className="flex justify-between items-start">
                   <div className="space-y-1">
-                    <Label className="text-sm font-semibold text-slate-900 dark:text-slate-200 leading-none">
-                      Compact Workspace
+                    <Label className="text-[13px] font-semibold text-gray-800 dark:text-gray-200">
+                      Universal Scaling
                     </Label>
-                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      Minimize sidebars automatically
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
+                      Global typography size adjustment
                     </p>
                   </div>
-                  <Switch
-                    checked={settings.interface.sidebar === "collapsed"}
-                    onCheckedChange={(c) =>
-                      updateSetting(
-                        "interface",
-                        "sidebar",
-                        c ? "collapsed" : "fixed",
-                      )
-                    }
-                    className="data-[state=checked]:bg-emerald-600 shadow-sm"
-                  />
+                  <span className="font-bold tabular-nums text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-200/50 dark:border-emerald-500/20 shadow-sm">
+                    {settings.interface.fontSize}px
+                  </span>
                 </div>
-
-                <div className="flex items-center justify-between py-4 border-t border-slate-100 dark:border-[#2a2b2e]/60">
-                  <div className="space-y-1">
-                    <Label className="text-sm font-semibold text-slate-900 dark:text-slate-200 leading-none">
-                      Visual Density
-                    </Label>
-                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      Tighten spacing in tables and lists
-                    </p>
-                  </div>
-                  <Switch
-                    checked={settings.interface.density === "compact"}
-                    onCheckedChange={(c) =>
-                      updateSetting(
-                        "interface",
-                        "density",
-                        c ? "compact" : "comfortable",
-                      )
-                    }
-                    className="data-[state=checked]:bg-emerald-600 shadow-sm"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between py-4 border-t border-slate-100 dark:border-[#2a2b2e]/60">
-                  <div className="space-y-1">
-                    <Label className="text-sm font-semibold text-slate-900 dark:text-slate-200 leading-none">
-                      High Performance
-                    </Label>
-                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      Reduce animations for speed
-                    </p>
-                  </div>
-                  <Switch
-                    checked={settings.interface.performance === "high"}
-                    onCheckedChange={(c) =>
-                      updateSetting(
-                        "interface",
-                        "performance",
-                        c ? "high" : "standard",
-                      )
-                    }
-                    className="data-[state=checked]:bg-emerald-600 shadow-sm"
-                  />
-                </div>
+                <Slider
+                  value={[settings.interface.fontSize]}
+                  max={18}
+                  min={12}
+                  step={1}
+                  onValueChange={(val) =>
+                    updateSetting("interface", "fontSize", val[0])
+                  }
+                  className="py-2 cursor-grab active:cursor-grabbing"
+                />
               </div>
-            </div>
+            </SettingsCard>
+
+            {/* Workspace Experience */}
+            <SettingsCard
+              icon={Zap}
+              tint="sunset"
+              title="Workspace Experience"
+              description="Performance & interaction feedback"
+              bodyClassName="p-4 sm:p-5 space-y-0 relative z-10"
+            >
+              <div className="flex items-center justify-between py-4">
+                <div className="space-y-1">
+                  <Label className="text-[13px] font-semibold text-gray-800 dark:text-gray-200 leading-none">
+                    Compact Workspace
+                  </Label>
+                  <p className={hintCls}>Minimize sidebars automatically</p>
+                </div>
+                <Switch
+                  checked={settings.interface.sidebar === "collapsed"}
+                  onCheckedChange={(c) =>
+                    updateSetting(
+                      "interface",
+                      "sidebar",
+                      c ? "collapsed" : "fixed",
+                    )
+                  }
+                  className={cn(switchCls, "shadow-sm")}
+                />
+              </div>
+
+              <div className="flex items-center justify-between py-4 border-t border-gray-100 dark:border-[#2a2b2e]/60">
+                <div className="space-y-1">
+                  <Label className="text-[13px] font-semibold text-gray-800 dark:text-gray-200 leading-none">
+                    Visual Density
+                  </Label>
+                  <p className={hintCls}>Tighten spacing in tables and lists</p>
+                </div>
+                <Switch
+                  checked={settings.interface.density === "compact"}
+                  onCheckedChange={(c) =>
+                    updateSetting(
+                      "interface",
+                      "density",
+                      c ? "compact" : "comfortable",
+                    )
+                  }
+                  className={cn(switchCls, "shadow-sm")}
+                />
+              </div>
+
+              <div className="flex items-center justify-between py-4 border-t border-gray-100 dark:border-[#2a2b2e]/60">
+                <div className="space-y-1">
+                  <Label className="text-[13px] font-semibold text-gray-800 dark:text-gray-200 leading-none">
+                    High Performance
+                  </Label>
+                  <p className={hintCls}>Reduce animations for speed</p>
+                </div>
+                <Switch
+                  checked={settings.interface.performance === "high"}
+                  onCheckedChange={(c) =>
+                    updateSetting(
+                      "interface",
+                      "performance",
+                      c ? "high" : "standard",
+                    )
+                  }
+                  className={cn(switchCls, "shadow-sm")}
+                />
+              </div>
+            </SettingsCard>
           </div>
         </TabsContent>
 
         {/* 3. PREFIXES */}
         <TabsContent
           value="prefixes"
-          className="mt-6 outline-none animate-in fade-in slide-in-from-bottom-2"
+          className="mt-4 outline-none animate-in fade-in slide-in-from-bottom-2"
         >
-          {/* Bento Box 3: Document Prefix Registry */}
-          <div className="relative overflow-hidden rounded-2xl border border-[#e1e3e5] dark:border-[#2a2b2e] bg-white dark:bg-[#1a1b1e] shadow-xs transition-all">
-            
-            <div className="p-6 border-b border-[#e1e3e5] dark:border-[#2a2b2e] flex items-start gap-4">
-              <div className="h-10 w-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                <Hash className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                  Document Prefix Registry
-                </h3>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                  Logical identifiers for transactional documents
-                </p>
-              </div>
-            </div>
-
-            <div className="p-6 relative z-10">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {[
-                  {
-                    label: "Sales Invoicing",
-                    key: "sale",
-                    placeholder: "INV",
-                    icon: DollarSign,
-                  },
-                  {
-                    label: "Purchase Orders",
-                    key: "purchase",
-                    placeholder: "PO",
-                    icon: ShoppingBag,
-                  },
-                  {
-                    label: "Estimates",
-                    key: "estimate",
-                    placeholder: "EST",
-                    icon: FileText,
-                  },
-                  {
-                    label: "Customer ID",
-                    key: "customer",
-                    placeholder: "CUS",
-                    icon: Users,
-                  },
-                  {
-                    label: "Supplier Descriptor",
-                    key: "supplier",
-                    placeholder: "SUP",
-                    icon: Settings2,
-                  },
-                  {
-                    label: "Personnel Logical",
-                    key: "employee",
-                    placeholder: "EMP",
-                    icon: Command,
-                  },
-                ].map((item) => (
-                  <div key={item.key} className="space-y-2">
-                    <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300 flex items-center gap-2">
-                      <item.icon className="w-3.5 h-3.5 text-blue-500/70" />
-                      {item.label}
-                    </Label>
-                    <div className="group flex transition-all shadow-sm rounded-lg hover:shadow-md">
-                      <div className="bg-slate-100 dark:bg-[#1a1b1e] border-slate-200/60 dark:border-[#2a2b2e]/60 border border-r-0 rounded-l-lg px-3 flex items-center text-slate-400 dark:text-slate-500 text-[10px] font-bold">
-                        #
-                      </div>
-                      <Input
-                        className="h-11 rounded-lg rounded-l-none font-bold text-sm text-foreground border-slate-200/60 dark:border-[#2a2b2e]/60 bg-white/50 dark:bg-[#141518]/50 focus-visible:ring-blue-500 placeholder:text-slate-300 dark:placeholder:text-slate-700 transition-all hover:bg-white dark:hover:bg-[#1a1b1e] focus:bg-white dark:focus:bg-slate-900"
-                        placeholder={item.placeholder}
-                        value={settings.prefixes?.[item.key] || ""}
-                        onChange={(e) =>
-                          updateSetting("prefixes", item.key, e.target.value)
-                        }
-                      />
+          {/* Document Prefixes */}
+          <SettingsCard
+            icon={Hash}
+            tint="blue"
+            title="Document Numbering"
+            description="Prefixes applied to invoices, orders & master records"
+            bodyClassName="p-4 sm:p-5 relative z-10"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+              {[
+                {
+                  label: "Sales Invoicing",
+                  key: "sale",
+                  placeholder: "INV",
+                  icon: DollarSign,
+                },
+                {
+                  label: "Purchase Orders",
+                  key: "purchase",
+                  placeholder: "PO",
+                  icon: ShoppingBag,
+                },
+                {
+                  label: "Estimates",
+                  key: "estimate",
+                  placeholder: "EST",
+                  icon: FileText,
+                },
+                {
+                  label: "Customer ID",
+                  key: "customer",
+                  placeholder: "CUS",
+                  icon: Users,
+                },
+                {
+                  label: "Supplier ID",
+                  key: "supplier",
+                  placeholder: "SUP",
+                  icon: Settings2,
+                },
+                {
+                  label: "Employee ID",
+                  key: "employee",
+                  placeholder: "EMP",
+                  icon: Command,
+                },
+              ].map((item) => (
+                <div key={item.key} className="space-y-2">
+                  <Label
+                    className={cn(fieldLabelCls, "flex items-center gap-2")}
+                  >
+                    <item.icon className="w-3.5 h-3.5 text-blue-500/70" />
+                    {item.label}
+                  </Label>
+                  <div className="group flex transition-all rounded-md overflow-hidden">
+                    <div className="bg-gray-50 dark:bg-white/[0.03] border-gray-200/80 dark:border-white/[0.08] border border-r-0 rounded-l-md px-3 flex items-center text-gray-400 dark:text-gray-500 text-[12px] font-medium">
+                      #
                     </div>
+                    <Input
+                      className="h-10 rounded-r-md rounded-l-none font-semibold text-sm text-foreground border-gray-200/80 dark:border-white/[0.08] bg-white dark:bg-[#16171a] focus-visible:ring-blue-500/30 placeholder:text-gray-300 dark:placeholder:text-gray-700 transition-colors hover:bg-gray-50 dark:hover:bg-white/[0.03] focus:bg-white dark:focus:bg-gray-900"
+                      placeholder={item.placeholder}
+                      value={settings.prefixes?.[item.key] || ""}
+                      onChange={(e) =>
+                        updateSetting("prefixes", item.key, e.target.value)
+                      }
+                    />
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
-          </div>
+          </SettingsCard>
         </TabsContent>
 
         {/* 4. INVENTORY DEFAULTS */}
         <TabsContent
           value="inventory"
-          className="mt-6 outline-none animate-in fade-in slide-in-from-bottom-2"
+          className="mt-4 outline-none animate-in fade-in slide-in-from-bottom-2"
         >
-          <div className="relative overflow-hidden rounded-2xl border border-[#e1e3e5] dark:border-[#2a2b2e] bg-white dark:bg-[#1a1b1e] shadow-xs transition-all">
-
-            <div className="p-6 border-b border-[#e1e3e5] dark:border-[#2a2b2e] flex items-start gap-4">
-              <div className="h-10 w-10 flex-shrink-0 flex items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                <Package className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                  Inventory Defaults
-                </h3>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                  Global fallback used when a product has no own low-stock threshold
-                </p>
-              </div>
+          <SettingsCard
+            icon={Package}
+            tint="amber"
+            title="Inventory Defaults"
+            description="Global fallback used when a product has no own low-stock threshold"
+            bodyClassName="p-4 sm:p-5 relative z-10 space-y-4"
+          >
+            <div className="max-w-sm space-y-2">
+              <Label className={cn(fieldLabelCls, "flex items-center gap-2")}>
+                <Package className="w-3.5 h-3.5 text-amber-500/70" />
+                Default Low-Stock Threshold
+              </Label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                className="h-10 rounded-md font-medium text-sm"
+                placeholder="10"
+                value={settings.inventory?.default_low_stock_threshold ?? 10}
+                onChange={(e) =>
+                  updateSetting(
+                    "inventory",
+                    "default_low_stock_threshold",
+                    e.target.value,
+                  )
+                }
+              />
+              <p className="text-[12.5px] text-muted-foreground leading-relaxed">
+                Applies to new products and any product whose own threshold is
+                empty. Products with an explicit threshold keep their own value.
+                Press Save above to persist.
+              </p>
             </div>
 
-            <div className="p-6 relative z-10 space-y-6">
-              <div className="max-w-sm space-y-2">
-                <Label className="text-[11px] font-bold text-slate-900 dark:text-slate-300 flex items-center gap-2">
-                  <Package className="w-3.5 h-3.5 text-amber-500/70" />
-                  Default Low-Stock Threshold
-                </Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="any"
-                  className="h-11 rounded-lg font-bold text-sm"
-                  placeholder="10"
-                  value={settings.inventory?.default_low_stock_threshold ?? 10}
-                  onChange={(e) =>
-                    updateSetting("inventory", "default_low_stock_threshold", e.target.value)
-                  }
-                />
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Applies to new products and any product whose own threshold is empty.
-                  Products with an explicit threshold keep their own value. Press Save above to persist.
-                </p>
+            <div className="rounded-lg border border-amber-200/60 dark:border-amber-500/20 bg-amber-50/60 dark:bg-amber-500/5 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+              <div className="text-xs text-gray-600 dark:text-gray-300">
+                <span className="font-bold">Bulk apply:</span> overwrite every
+                existing product&apos;s threshold with the value above.
               </div>
-
-              <div className="rounded-xl border border-amber-200/60 dark:border-amber-500/20 bg-amber-50/60 dark:bg-amber-500/5 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-                <div className="text-xs text-slate-600 dark:text-slate-300">
-                  <span className="font-bold">Bulk apply:</span> overwrite every existing
-                  product&apos;s threshold with the value above.
-                </div>
-                <Button
-                  variant="outline"
-                  disabled={isApplyingThreshold || !hasPermission(PERMISSIONS.SETTINGS_GENERAL)}
-                  onClick={handleApplyThresholdToAll}
-                  className="h-9 px-4 rounded-md font-semibold text-xs gap-2"
-                >
-                  {isApplyingThreshold ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Package className="w-3.5 h-3.5" />
-                  )}
-                  {isApplyingThreshold ? "Applying..." : "Apply to all products"}
-                </Button>
-              </div>
+              <Button
+                variant="outline"
+                disabled={
+                  isApplyingThreshold ||
+                  !hasPermission(PERMISSIONS.SETTINGS_GENERAL)
+                }
+                onClick={handleApplyThresholdToAll}
+                className="h-9 px-4 rounded-md font-semibold text-xs gap-2"
+              >
+                {isApplyingThreshold ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Package className="w-3.5 h-3.5" />
+                )}
+                {isApplyingThreshold ? "Applying..." : "Apply to all products"}
+              </Button>
             </div>
-          </div>
+          </SettingsCard>
         </TabsContent>
 
         {/* 5. LOYALTY SETTINGS */}
