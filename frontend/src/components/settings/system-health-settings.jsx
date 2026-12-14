@@ -21,7 +21,7 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CartesianGrid,
   Legend,
@@ -108,6 +108,25 @@ export function SystemHealthSettings() {
 
   const stats = response?.data || null;
   const telemetry = telemetryResponse?.data || [];
+  // MySQL `Slow_queries` is a lifetime counter, so plotting the raw value draws a
+  // flat line that never comes down. Derive the per-sample growth so the chart
+  // reflects current slow-query activity instead of the total since boot.
+  const telemetryChart = useMemo(
+    () =>
+      telemetry.map((point, index) => {
+        const prev = index > 0 ? telemetry[index - 1] : null;
+        const prevSlow = Number(prev?.slowQueries);
+        const currentSlow = Number(point.slowQueries);
+        const slowQueriesDelta =
+          prev && Number.isFinite(prevSlow) && Number.isFinite(currentSlow)
+            ? Math.max(0, currentSlow - prevSlow) // clamp counter resets
+            : 0;
+        return { ...point, slowQueriesDelta };
+      }),
+    [telemetry],
+  );
+  // At 30s sampling a 24h range is ~2,880 points — dots become visual noise.
+  const showDots = telemetry.length <= 120;
   const system = stats?.system || {};
   const db = system?.db || {};
   const cache = system?.cache || {};
@@ -498,7 +517,7 @@ export function SystemHealthSettings() {
                         name="CPU Load (1m)"
                         stroke="#8b5cf6"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                       <Line
@@ -507,7 +526,7 @@ export function SystemHealthSettings() {
                         name="IO Util %"
                         stroke="#06b6d4"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                     </LineChart>
@@ -555,7 +574,7 @@ export function SystemHealthSettings() {
                         name="System RAM"
                         stroke="#ec4899"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                       <Line
@@ -564,7 +583,7 @@ export function SystemHealthSettings() {
                         name="System Swap"
                         stroke="#f59e0b"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                     </LineChart>
@@ -624,7 +643,7 @@ export function SystemHealthSettings() {
                         name="Process RSS"
                         stroke="#f59e0b"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                       <Line
@@ -633,7 +652,7 @@ export function SystemHealthSettings() {
                         name="Process Heap"
                         stroke="#10b981"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                     </LineChart>
@@ -641,11 +660,11 @@ export function SystemHealthSettings() {
                 </div>
                 <div className="h-56">
                   <p className={cn(fieldLabelCls, "mb-4")}>
-                    Database Persistence (Count)
+                    DB Connections &amp; Slow Query Activity
                   </p>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
-                      data={telemetry}
+                      data={telemetryChart}
                       margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
                     >
                       <CartesianGrid
@@ -681,16 +700,16 @@ export function SystemHealthSettings() {
                         name="Active Conn"
                         stroke="#3b82f6"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                       <Line
                         type="monotone"
-                        dataKey="slowQueries"
-                        name="Slow Queries"
+                        dataKey="slowQueriesDelta"
+                        name="Slow Queries / 30s"
                         stroke="#f43f5e"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                     </LineChart>
@@ -750,7 +769,7 @@ export function SystemHealthSettings() {
                         name="Req Rate"
                         stroke="#10b981"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                     </LineChart>
@@ -798,7 +817,7 @@ export function SystemHealthSettings() {
                         name="DB Ingress"
                         stroke="#3b82f6"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                       <Line
@@ -807,7 +826,7 @@ export function SystemHealthSettings() {
                         name="DB Egress"
                         stroke="#6366f1"
                         strokeWidth={2}
-                        dot={{ r: 2 }}
+                        dot={showDots ? { r: 2 } : false}
                         activeDot={{ r: 4 }}
                       />
                       <Line

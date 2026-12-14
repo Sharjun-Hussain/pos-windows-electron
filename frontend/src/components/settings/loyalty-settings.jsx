@@ -67,7 +67,7 @@ export function LoyaltySettings() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:p-5 items-start animate-in fade-in duration-300">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start animate-in fade-in duration-300">
       {/* Left: Accrual & Redemption Rules */}
       <SettingsCard
         className="col-span-full"
@@ -83,7 +83,7 @@ export function LoyaltySettings() {
           />
         }
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:p-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label className={fieldLabelCls}>Points per currency unit</Label>
             <div className="relative group">
@@ -145,7 +145,7 @@ export function LoyaltySettings() {
         </div>
 
         <div className="pt-5 border-t border-gray-100 dark:border-white/[0.06]">
-          <div className="max-w-sm space-y-2">
+          <div className="space-y-2">
             <Label className={fieldLabelCls}>
               Minimum redemption threshold
             </Label>

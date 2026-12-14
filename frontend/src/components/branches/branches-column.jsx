@@ -1,4 +1,14 @@
-import { ArrowUpDown, MoreHorizontal, Building, MapPin, User, CheckCircle2, XCircle, Clock, Phone } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Building,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  MoreHorizontal,
+  Phone,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -11,64 +21,119 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const SortableHeader = ({ column, title }) => (
-  <div
-    className="flex items-center gap-1.5 cursor-pointer select-none group"
-    onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-  >
-    <span className="text-xs font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
-      {title}
-    </span>
-    <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-emerald-500 transition-colors" />
-  </div>
-);
+/**
+ * Sortable column header.
+ *
+ * Mirrors the Products table header so every resource page shares the same
+ * 11px uppercase, muted-until-hovered typography and sort affordance.
+ */
+const DataTableColumnHeader = ({ column, title, className, align = "left" }) => {
+  const isRight = align === "right";
+  const sorted = column.getIsSorted();
+
+  if (!column.getCanSort()) {
+    return (
+      <div
+        className={cn(
+          "w-full text-[11px] font-medium uppercase tracking-wide text-muted-foreground",
+          isRight ? "text-right" : "text-left",
+          className,
+        )}
+      >
+        {title}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex w-full items-center",
+        isRight ? "justify-end" : "justify-start",
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => column.toggleSorting(sorted === "asc")}
+        className={cn(
+          "group/hdr -mx-1 inline-flex cursor-pointer items-center gap-1 rounded-md px-1 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground",
+          isRight && "flex-row-reverse",
+          sorted && "text-foreground",
+          className,
+        )}
+      >
+        <span className="truncate">{title}</span>
+        {sorted === "asc" ? (
+          <ArrowUp className="h-3 w-3 shrink-0" />
+        ) : sorted === "desc" ? (
+          <ArrowDown className="h-3 w-3 shrink-0" />
+        ) : (
+          <ArrowUpDown className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/hdr:opacity-60" />
+        )}
+      </button>
+    </div>
+  );
+};
 
 export const getBranchColumns = ({ onDelete, onToggleStatus, onEdit, isSuperAdmin }) => {
   const columns = [
     {
       id: "select",
+      size: 40,
+      minSize: 40,
+      maxSize: 40,
+      enableResizing: false,
       header: ({ table }) => (
-        <Checkbox
-          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-          className="border-border/50 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600"
-        />
+        <div className="flex items-center justify-center">
+          <Checkbox
+            checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
+            onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+            aria-label="Select all"
+            className="cursor-pointer border-border/50 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600"
+          />
+        </div>
       ),
       cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-          className="border-border/50 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600"
-        />
+        <div className="flex items-center justify-center">
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+            className="cursor-pointer border-border/50 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600"
+          />
+        </div>
       ),
       enableSorting: false,
       enableHiding: false,
     },
     {
       accessorKey: "name",
-      header: ({ column }) => <SortableHeader column={column} title="Branch" />,
+      size: 280,
+      minSize: 220,
+      enableHiding: false,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Branch" />,
       cell: ({ row }) => {
         const branch = row.original;
         return (
-          <div className="flex items-center gap-3 py-1">
+          <div className="flex min-w-0 items-center gap-3 py-1">
             <div className={cn(
               "h-8 w-8 shrink-0 flex items-center justify-center rounded-lg transition-colors",
               branch.is_main ? "bg-emerald-500/10 text-emerald-600" : "bg-muted/40 text-muted-foreground"
             )}>
               <Building className="h-4 w-4" />
             </div>
-            <div>
-              <div className="text-sm font-semibold text-foreground flex items-center gap-2">
-                {branch.name}
+            <div className="flex min-w-0 flex-col">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-[13px] font-medium text-foreground" title={branch.name}>
+                  {branch.name}
+                </span>
                 {branch.is_main && (
-                  <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 bg-emerald-500/5 text-xs font-medium">
+                  <Badge variant="outline" className="shrink-0 border-emerald-500/30 text-emerald-600 bg-emerald-500/5 text-xs font-medium">
                     Main
                   </Badge>
                 )}
               </div>
-              <div className="text-xs font-medium text-muted-foreground/60">{branch.code}</div>
+              <div className="truncate text-xs font-medium text-muted-foreground/60">{branch.code}</div>
             </div>
           </div>
         );
@@ -83,13 +148,17 @@ export const getBranchColumns = ({ onDelete, onToggleStatus, onEdit, isSuperAdmi
       ? [
           {
             accessorKey: "organization.name",
-            header: ({ column }) => <SortableHeader column={column} title="Organization" />,
+            size: 200,
+            minSize: 160,
+            header: ({ column }) => <DataTableColumnHeader column={column} title="Organization" />,
             cell: ({ row }) => {
               const org = row.original.organization;
               return (
-                <div>
-                  <div className="text-sm font-medium text-foreground">{org?.name || "—"}</div>
-                  <div className="text-xs text-muted-foreground/60">{org?.code || ""}</div>
+                <div className="flex min-w-0 flex-col">
+                  <div className="truncate text-[13px] font-medium text-foreground" title={org?.name || "—"}>
+                    {org?.name || "—"}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground/60">{org?.code || ""}</div>
                 </div>
               );
             },
@@ -98,17 +167,21 @@ export const getBranchColumns = ({ onDelete, onToggleStatus, onEdit, isSuperAdmi
       : []),
     {
       accessorKey: "city",
-      header: ({ column }) => <SortableHeader column={column} title="Location" />,
+      size: 220,
+      minSize: 180,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Location" />,
       cell: ({ row }) => {
         const branch = row.original;
         return (
-          <div>
-            <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-              <MapPin className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
-              {branch.city || "—"}
+          <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-foreground">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
+              <span className="truncate" title={branch.city || "—"}>{branch.city || "—"}</span>
             </div>
             {branch.address && (
-              <div className="text-xs text-muted-foreground/60 truncate max-w-[200px] ml-5">{branch.address}</div>
+              <div className="truncate pl-5 text-xs text-muted-foreground/60" title={branch.address}>
+                {branch.address}
+              </div>
             )}
           </div>
         );
@@ -116,17 +189,21 @@ export const getBranchColumns = ({ onDelete, onToggleStatus, onEdit, isSuperAdmi
     },
     {
       accessorKey: "phone",
-      header: ({ column }) => <SortableHeader column={column} title="Contact" />,
+      size: 200,
+      minSize: 160,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Contact" />,
       cell: ({ row }) => {
         const branch = row.original;
         return (
-          <div>
-            <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-              <Phone className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
-              {branch.phone || "—"}
+          <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-foreground">
+              <Phone className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
+              <span className="truncate" title={branch.phone || "—"}>{branch.phone || "—"}</span>
             </div>
             {branch.email && (
-              <div className="text-xs text-muted-foreground/60 ml-5 truncate max-w-[150px]">{branch.email}</div>
+              <div className="truncate pl-5 text-xs text-muted-foreground/60" title={branch.email}>
+                {branch.email}
+              </div>
             )}
           </div>
         );
@@ -134,24 +211,32 @@ export const getBranchColumns = ({ onDelete, onToggleStatus, onEdit, isSuperAdmi
     },
     {
       accessorKey: "opening_time",
-      header: ({ column }) => <SortableHeader column={column} title="Working Hours" />,
+      size: 180,
+      minSize: 150,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Working Hours" />,
       cell: ({ row }) => {
         const branch = row.original;
-        if (!branch.opening_time && !branch.closing_time) return <span className="text-sm text-muted-foreground">—</span>;
+        if (!branch.opening_time && !branch.closing_time) {
+          return <span className="text-[13px] text-muted-foreground">—</span>;
+        }
         return (
-          <div>
-            <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-              <Clock className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
-              {branch.opening_time || "—"} - {branch.closing_time || "—"}
+          <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-foreground">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
+              <span className="truncate">{branch.opening_time || "—"} - {branch.closing_time || "—"}</span>
             </div>
-            <div className="text-[10px] text-muted-foreground/60 ml-5 font-bold uppercase tracking-tight">Daily Schedule</div>
+            <div className="pl-5 text-[10px] font-bold uppercase tracking-tight text-muted-foreground/60">
+              Daily Schedule
+            </div>
           </div>
         );
       },
     },
     {
       accessorKey: "is_active",
-      header: ({ column }) => <SortableHeader column={column} title="Status" />,
+      size: 120,
+      minSize: 100,
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
       cell: ({ row }) => {
         const isActive = row.getValue("is_active");
         return (
@@ -172,41 +257,52 @@ export const getBranchColumns = ({ onDelete, onToggleStatus, onEdit, isSuperAdmi
     },
     {
       id: "actions",
+      size: 56,
+      minSize: 56,
+      maxSize: 56,
+      enableResizing: false,
+      enableHiding: false,
+      header: () => null,
       cell: ({ row }) => {
         const branch = row.original;
         if (!onEdit && !onDelete && !onToggleStatus) return null;
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {onEdit && (
-                <DropdownMenuItem onClick={() => onEdit(branch)}>
-                  Edit Branch
-                </DropdownMenuItem>
-              )}
-              {onToggleStatus && (
-                <DropdownMenuItem onClick={() => onToggleStatus(branch)}>
-                  {branch.is_active ? "Deactivate" : "Activate"}
-                </DropdownMenuItem>
-              )}
-              {onDelete && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="text-red-500 focus:text-red-600"
-                    onClick={() => onDelete(branch.id)}
-                  >
-                    Delete Branch
+          <div className="flex justify-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="h-7 w-7 cursor-pointer rounded-md p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <span className="sr-only">Open menu</span>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 rounded-xl p-1">
+                {onEdit && (
+                  <DropdownMenuItem className="cursor-pointer rounded-lg px-2.5 py-1.5" onClick={() => onEdit(branch)}>
+                    Edit Branch
                   </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                )}
+                {onToggleStatus && (
+                  <DropdownMenuItem className="cursor-pointer rounded-lg px-2.5 py-1.5" onClick={() => onToggleStatus(branch)}>
+                    {branch.is_active ? "Deactivate" : "Activate"}
+                  </DropdownMenuItem>
+                )}
+                {onDelete && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="cursor-pointer rounded-lg px-2.5 py-1.5 text-red-500 focus:text-red-600"
+                      onClick={() => onDelete(branch.id)}
+                    >
+                      Delete Branch
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         );
       },
     },

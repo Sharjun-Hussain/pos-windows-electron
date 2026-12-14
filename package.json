@@ -1,6 +1,6 @@
 {
   "name": "codesk-pos-windows",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "CoDesk POS & Sales - Offline Windows Desktop Edition",
   "main": "main.js",
   "scripts": {

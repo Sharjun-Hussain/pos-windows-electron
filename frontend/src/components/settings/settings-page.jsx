@@ -4,7 +4,6 @@ import {
   Activity,
   Brain,
   ChevronDown,
-  ChevronRight,
   Database,
   FileText,
   Gift,
@@ -576,21 +575,7 @@ export function SettingsPage() {
           <div className="mx-auto w-full max-w-[1160px] px-4 py-3 md:px-6">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-gray-400 dark:text-gray-500">
-                  <span>{t("settings_shell.title", "Settings")}</span>
-                  <ChevronRight className="h-3 w-3 shrink-0" />
-                  <span className="truncate text-gray-500 dark:text-gray-400">
-                    {activeTitle}
-                  </span>
-                </div>
-                <h1
-                  className={cn(
-                    "mt-0.5 truncate text-[17px] leading-tight text-gray-900 dark:text-gray-100",
-                    activeTab === "ai"
-                      ? "font-normal"
-                      : "font-semibold tracking-[-0.015em]",
-                  )}
-                >
+                <h1 className="truncate text-[17px] font-medium leading-tight text-gray-900 dark:text-gray-100">
                   {activeTitle}
                 </h1>
                 <p className="mt-0.5 hidden truncate text-[12.5px] text-gray-500 dark:text-gray-400 sm:block">

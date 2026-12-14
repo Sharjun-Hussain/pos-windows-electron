@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   Activity,
@@ -426,7 +426,7 @@ export function CommunicationSettings() {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2">
-        <div className="grid grid-cols-1 gap-4 sm:p-5">
+        <div className="grid grid-cols-1 gap-4">
           {isSuperAdmin && (
             <>
               {/* ─── EMAIL INFRASTRUCTURE ─── */}
@@ -517,7 +517,7 @@ export function CommunicationSettings() {
                     {/* Setup Guide for Email */}
                     <ProviderGuide guide={activeEmailProvider?.guide} />
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:p-5 pt-4 border-t border-gray-100 dark:border-white/[0.06]">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-4 border-t border-gray-100 dark:border-white/[0.06]">
                       <div className="space-y-2">
                         <Label
                           className={cn(
@@ -718,7 +718,7 @@ export function CommunicationSettings() {
                     {/* Setup Guide for SMS */}
                     <ProviderGuide guide={activeSmsProvider?.guide} />
 
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:p-5 pt-4 border-t border-gray-100 dark:border-white/[0.06]">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-4 border-t border-gray-100 dark:border-white/[0.06]">
                       {activeSmsProvider?.fields.map((field) => (
                         <div key={field} className="space-y-2">
                           <Label
@@ -824,7 +824,7 @@ export function CommunicationSettings() {
               />
             }
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:p-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {/* Low Stock Alert */}
               <div
                 className={cn(
@@ -833,8 +833,8 @@ export function CommunicationSettings() {
                 )}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 via-teal-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                <div className="relative z-10 p-4 sm:p-5 flex-1 flex flex-col">
-                  <div className="flex items-start justify-between mb-4">
+                <div className="relative z-10 p-3.5 flex-1 flex flex-col">
+                  <div className="flex items-start justify-between mb-2.5">
                     <div className={cn(iconTileCls, TINTS.emerald)}>
                       <Zap className="w-4 h-4" />
                     </div>
@@ -847,7 +847,7 @@ export function CommunicationSettings() {
                     />
                   </div>
                   <div>
-                    <h4 className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
+                    <h4 className="text-[13px] font-medium text-gray-900 dark:text-gray-100">
                       Low Stock Warning
                     </h4>
                     <p className={cn(hintCls, "mt-1 leading-snug")}>
@@ -855,8 +855,8 @@ export function CommunicationSettings() {
                     </p>
                   </div>
                   {email.alerts?.lowStock?.enabled && (
-                    <div className="mt-4 pt-4 border-t border-gray-100 dark:border-white/[0.06] animate-in fade-in slide-in-from-top-2">
-                      <Label className={sectionHeadingCls}>Qty Threshold</Label>
+                    <div className="mt-3 pt-3 border-t border-gray-100 dark:border-white/[0.06] animate-in fade-in slide-in-from-top-2">
+                      <Label className={fieldLabelCls}>Qty Threshold</Label>
                       <Input
                         type="number"
                         value={email.alerts?.lowStock?.threshold || 0}
@@ -883,8 +883,8 @@ export function CommunicationSettings() {
                 )}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-rose-500/5 via-red-500/5 to-pink-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                <div className="relative z-10 p-4 sm:p-5 flex-1 flex flex-col">
-                  <div className="flex items-start justify-between mb-4">
+                <div className="relative z-10 p-3.5 flex-1 flex flex-col">
+                  <div className="flex items-start justify-between mb-2.5">
                     <div className={cn(iconTileCls, TINTS.rose)}>
                       <ShieldAlert className="w-4 h-4" />
                     </div>
@@ -897,7 +897,7 @@ export function CommunicationSettings() {
                     />
                   </div>
                   <div>
-                    <h4 className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
+                    <h4 className="text-[13px] font-medium text-gray-900 dark:text-gray-100">
                       Security Notification
                     </h4>
                     <p className={cn(hintCls, "mt-1 leading-snug")}>
@@ -915,8 +915,8 @@ export function CommunicationSettings() {
                 )}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-indigo-500/5 to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                <div className="relative z-10 p-4 sm:p-5 flex-1 flex flex-col">
-                  <div className="flex items-start justify-between mb-4">
+                <div className="relative z-10 p-3.5 flex-1 flex flex-col">
+                  <div className="flex items-start justify-between mb-2.5">
                     <div className={cn(iconTileCls, TINTS.blue)}>
                       <Activity className="w-4 h-4" />
                     </div>
@@ -929,7 +929,7 @@ export function CommunicationSettings() {
                     />
                   </div>
                   <div>
-                    <h4 className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
+                    <h4 className="text-[13px] font-medium text-gray-900 dark:text-gray-100">
                       High Sales Alert
                     </h4>
                     <p className={cn(hintCls, "mt-1 leading-snug")}>
@@ -967,8 +967,8 @@ export function CommunicationSettings() {
                 )}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-yellow-500/5 to-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                <div className="relative z-10 p-4 sm:p-5 flex-1 flex flex-col">
-                  <div className="flex items-start justify-between mb-4">
+                <div className="relative z-10 p-3.5 flex-1 flex flex-col">
+                  <div className="flex items-start justify-between mb-2.5">
                     <div className={cn(iconTileCls, TINTS.amber)}>
                       <History className="w-4 h-4" />
                     </div>
@@ -981,7 +981,7 @@ export function CommunicationSettings() {
                     />
                   </div>
                   <div>
-                    <h4 className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
+                    <h4 className="text-[13px] font-medium text-gray-900 dark:text-gray-100">
                       Expiry Date Alert
                     </h4>
                     <p className={cn(hintCls, "mt-1 leading-snug")}>

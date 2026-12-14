@@ -624,7 +624,7 @@
 
         <div class="left-footer">
           <span>CoDesk</span>
-          <span>v1.0.7</span>
+          <span id="appVersion">v—</span>
         </div>
       </div>
 
@@ -1036,6 +1036,8 @@
 
       (function () {
         var params = new URLSearchParams(window.location.search);
+        var v = params.get("version");
+        if (v) document.getElementById("appVersion").innerText = "v" + v;
         if (params.get("mode") === "sync") {
           document.getElementById("syncOverlay").classList.add("active");
           document.querySelector(".wizard").style.display = "none";

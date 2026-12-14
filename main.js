@@ -82,7 +82,8 @@ function createSplashWindow() {
         }
     });
 
-    splashWindow.loadFile('splash.html');
+    // Pass the real app version (from package.json) so the splash badge never goes stale.
+    splashWindow.loadFile('splash.html', { query: { version: app.getVersion() } });
     splashWindow.once('ready-to-show', () => {
         if (splashWindow && !splashWindow.isDestroyed()) {
             splashWindow.show();
@@ -336,7 +337,9 @@ function createSetupWindow(mode = null) {
 
     // Use loadFile (safe for both dev & packaged builds).
     // Pass an optional query param to activate a specific mode in the UI.
-    const loadOptions = mode ? { query: { mode } } : {};
+    const query = { version: app.getVersion() };
+    if (mode) query.mode = mode;
+    const loadOptions = { query };
     setupWindow.loadFile('setup-wizard.html', loadOptions);
     setupWindow.once('ready-to-show', () => {
         setupWindow.show();

@@ -698,7 +698,7 @@ export function CustomSidebar() {
             requiredPermission: [PERMISSIONS.PLAN_VIEW, PERMISSIONS.ORG_VIEW],
             isMasterOnly: true,
             hideOnWhiteLabel: true,
-          }, */
+          },
           {
             title: t("sidebar.support_inbox") || "Support Inbox",
             url: "/admin/support",
@@ -706,7 +706,7 @@ export function CustomSidebar() {
             requiredPermission: null,
             isMasterOnly: true,
             hideOnWhiteLabel: true,
-          },
+          }, */
           {
             title: t("sidebar.branch_hierarchy"),
             url: "/branches",

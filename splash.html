@@ -196,7 +196,7 @@
         </div>
 
         <div class="hero-right">
-          <span class="version">v1.0.7</span>
+          <span class="version" id="versionLabel">v—</span>
           <div class="accent-square">POS</div>
         </div>
       </div>
@@ -211,6 +211,11 @@
     </div>
 
     <script>
+      const versionParam = new URLSearchParams(window.location.search).get("version");
+      if (versionParam) {
+        document.getElementById("versionLabel").innerText = "v" + versionParam;
+      }
+
       if (window.api && window.api.receive) {
         window.api.receive("splash-status", function (payload) {
           if (payload && payload.message) {

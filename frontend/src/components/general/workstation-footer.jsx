@@ -5,7 +5,6 @@ import {
   Building2,
   CircleHelp,
   LayoutDashboard,
-  MessagesSquare,
   ReceiptText,
   ShoppingCart,
   Store,
@@ -21,7 +20,6 @@ import {
   HELP_CENTER_PATH,
   SETUP_GUIDE_PATH,
 } from "@/lib/support";
-import { openSupportWidget } from "@/lib/support-tickets";
 import { cn } from "@/lib/utils";
 
 /**
@@ -88,16 +86,6 @@ export function WorkstationFooter() {
 
         {/* Zoho-style actions + rights */}
         <div className="flex items-stretch gap-0 self-stretch">
-          <button
-            type="button"
-            onClick={() => openSupportWidget()}
-            title={t("footer.chat_tooltip")}
-            className="inline-flex items-center gap-1.5 border-l border-black/10 bg-emerald-500 px-4 text-[12px] font-bold text-white transition-colors hover:bg-emerald-600 active:bg-emerald-700 dark:border-white/10"
-          >
-            <MessagesSquare className="h-3.5 w-3.5" strokeWidth={2.5} />
-            {t("footer.chat_with_us")}
-          </button>
-
           <Link
             href={HELP_CENTER_PATH}
             title={t("footer.help_tooltip")}

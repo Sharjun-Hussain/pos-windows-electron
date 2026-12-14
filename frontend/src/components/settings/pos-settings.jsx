@@ -1203,7 +1203,7 @@ export function PosSettings() {
                 >
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     {[
-                      {
+                      /* {
                         id: "thermal_80",
                         label: "Thermal 80mm",
                         desc: "Web HTML",
@@ -1216,7 +1216,7 @@ export function PosSettings() {
                         desc: "Web HTML",
                         icon: ScrollText,
                         width: "58mm",
-                      },
+                      }, */
                       {
                         id: "raw_escpos_80",
                         label: "Raw 80mm",
