@@ -132,6 +132,20 @@ export function StatusBadge({ value, className, label, showIcon = true }) {
       icon: History,
       label: label || "Cheque"
     };
+  } else if (val === "koko") {
+    config = {
+      bg: "bg-teal-500/10 dark:bg-teal-500/15",
+      text: "text-teal-700 dark:text-teal-400 border-teal-500/20",
+      icon: Wallet,
+      label: label || "KoKo / Other"
+    };
+  } else if (val === "exchange_slip") {
+    config = {
+      bg: "bg-sky-500/10 dark:bg-sky-500/15",
+      text: "text-sky-700 dark:text-sky-400 border-sky-500/20",
+      icon: RotateCcw,
+      label: label || "Exchange Slip"
+    };
   }
 
   // Handle specific label mapping for business clarity

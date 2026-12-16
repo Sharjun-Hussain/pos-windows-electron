@@ -654,7 +654,8 @@ export default function SalesReturnDialog({ open, onOpenChange, sale, onSuccess 
                         online: "Online Transfer",
                         qr: "QR Payment",
                         wallet: "Digital Wallet",
-                        cheque: "Cheque Basis"
+                        cheque: "Cheque Basis",
+                        koko: "KoKo / Other"
                       };
                       return (
                         <SelectItem key={methodId} value={methodId} className="text-xs font-medium">

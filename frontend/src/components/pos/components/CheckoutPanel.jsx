@@ -47,6 +47,8 @@ export const PAYMENT_METHODS_MAP = [
   { id: "qr", label: "QR Payment" },
   { id: "wallet", label: "Digital Wallet" },
   { id: "cheque", label: "Cheque Basis" },
+  // KoKo buy-now-pay-later plus any other manual tender the shop accepts.
+  { id: "koko", label: "KoKo / Other" },
   // Redeeming a previously issued exchange slip — settles part of the bill
   // against the value the shop already owes back in goods.
   { id: "exchange_slip", label: "Exchange Slip" },

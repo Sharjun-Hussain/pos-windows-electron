@@ -495,7 +495,7 @@ export default function SalesByProductPage() {
   const handlePrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: "Sales_By_Product_Report",
-    onBeforeGetContent: () => {
+    onBeforePrint: () => {
       return new Promise((resolve) => {
         setIsPrinting(true);
         setTimeout(() => resolve(), 300); // Allow DOM to render

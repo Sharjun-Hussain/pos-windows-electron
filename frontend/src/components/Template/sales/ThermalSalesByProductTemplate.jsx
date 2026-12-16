@@ -147,7 +147,7 @@ export const ThermalSalesByProductTemplate = forwardRef(({ data, filters, stats,
             <tbody>
               {Object.entries(stats?.paymentAmounts || {}).map(([method, amount], i) => (
                 <tr key={i}>
-                  <td className="truncate pr-1">{method.toUpperCase()}</td>
+                  <td className="truncate pr-1">{method.replace(/[_-]+/g, " ").toUpperCase()}</td>
                   <td className="text-center">{stats?.paymentCounts?.[method] || 0}</td>
                   <td className="text-right truncate">{(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 </tr>

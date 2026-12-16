@@ -162,6 +162,14 @@ export const SalesSummaryPrintTemplate = React.forwardRef(({ data, dateRange, st
                     <td className="py-3 text-right font-semibold text-slate-800">{formatCurrency(stats.paymentAmounts?.Cheque || stats.paymentAmounts?.cheque || 0)}</td>
                   </tr>
                   <tr className="border-b border-slate-100">
+                    <td className="py-3 text-slate-600">KoKo / Other</td>
+                    <td className="py-3 text-right font-semibold text-slate-800">{formatCurrency(stats.paymentAmounts?.koko || 0)}</td>
+                  </tr>
+                  <tr className="border-b border-slate-100">
+                    <td className="py-3 text-slate-600">Exchange Slip</td>
+                    <td className="py-3 text-right font-semibold text-slate-800">{formatCurrency(stats.paymentAmounts?.exchange_slip || stats.paymentAmounts?.['Exchange Slip'] || 0)}</td>
+                  </tr>
+                  <tr className="border-b border-slate-100">
                     <td className="py-3 text-slate-600">Credit Sales</td>
                     <td className="py-3 text-right font-semibold text-amber-600">{formatCurrency(stats.paymentAmounts?.Credit || 0)}</td>
                   </tr>

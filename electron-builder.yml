@@ -13,6 +13,7 @@ files:
   - setup-wizard.html
   - splash.html
   - update-modal.html
+  - print-preview.html
   - setup_wizard_banner_*.png
   - package.json
   - node_modules/**

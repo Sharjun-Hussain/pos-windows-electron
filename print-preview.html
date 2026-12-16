@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Print Preview — CoDesk</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      :root {
+        --bg: #f1f5f9;
+        --panel: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --accent: #059669;
+        --accent-hover: #047857;
+        --input-bg: #ffffff;
+        --input-border: #cbd5e1;
+      }
+      html, body {
+        width: 100%;
+        height: 100%;
+        font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+      .shell {
+        display: flex;
+        width: 100%;
+        height: 100%;
+      }
+      /* Left: PDF Preview Stage */
+      .stage {
+        flex: 1;
+        min-width: 0;
+        background: #334155;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .stage-toolbar {
+        height: 44px;
+        background: #1e293b;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #e2e8f0;
+        font-size: 12.5px;
+      }
+      .stage-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .stage-badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.16);
+        color: #6ee7b7;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+      }
+      .viewer-wrap {
+        flex: 1;
+        position: relative;
+        background: #475569;
+      }
+      #pdfFrame {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+      }
+      .loading-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(30, 41, 59, 0.72);
+        backdrop-filter: blur(2px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 10px;
+        color: #f8fafc;
+        font-size: 13px;
+        z-index: 10;
+      }
+      .loading-overlay.active { display: flex; }
+      .spinner {
+        width: 26px;
+        height: 26px;
+        border: 2.5px solid rgba(255, 255, 255, 0.25);
+        border-top-color: #10b981;
+        border-radius: 50%;
+        animation: spin 0.75s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* Right: Print Settings Sidebar */
+      .sidebar {
+        width: 320px;
+        flex-shrink: 0;
+        background: var(--panel);
+        border-left: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar-header {
+        padding: 16px 20px 14px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .sidebar-header h1 {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .sidebar-sub {
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .sidebar-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      label {
+        font-size: 12px;
+        font-weight: 500;
+        color: #334155;
+      }
+      select, input[type="number"] {
+        width: 100%;
+        height: 36px;
+        border-radius: 7px;
+        border: 1px solid var(--input-border);
+        background: var(--input-bg);
+        color: var(--text);
+        font-size: 13px;
+        padding: 0 10px;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      select:focus, input[type="number"]:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.15);
+      }
+      .seg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .seg-btn {
+        height: 34px;
+        border-radius: 7px;
+        border: 1px solid var(--input-border);
+        background: #ffffff;
+        color: #475569;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .seg-btn:hover { background: #f8fafc; }
+      .seg-btn.active {
+        border-color: var(--accent);
+        background: #ecfdf5;
+        color: #047857;
+        font-weight: 600;
+      }
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #f8fafc;
+        cursor: pointer;
+      }
+      .toggle-row span {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #334155;
+      }
+      .toggle-row input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .status-error {
+        display: none;
+        padding: 9px 11px;
+        border-radius: 7px;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        font-size: 12px;
+      }
+      .status-error.active { display: block; }
+      .link-btn {
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: left;
+        cursor: pointer;
+        padding: 2px 0;
+        text-decoration: underline;
+        align-self: flex-start;
+      }
+      .link-btn:hover { color: var(--text); }
+
+      .sidebar-footer {
+        padding: 14px 20px;
+        border-top: 1px solid var(--border);
+        background: #f8fafc;
+        display: flex;
+        gap: 10px;
+      }
+      .btn {
+        height: 38px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .btn-cancel {
+        flex: 1;
+        border: 1px solid var(--input-border);
+        background: #ffffff;
+        color: #334155;
+      }
+      .btn-cancel:hover { background: #f1f5f9; }
+      .btn-print {
+        flex: 1.5;
+        border: none;
+        background: var(--accent);
+        color: #ffffff;
+      }
+      .btn-print:hover { background: var(--accent-hover); }
+      .btn-print:disabled { opacity: 0.6; cursor: not-allowed; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <section class="stage">
+        <div class="stage-toolbar">
+          <div class="stage-title">
+            <span id="docTitle">Document Preview</span>
+          </div>
+          <span class="stage-badge" id="pageSpecBadge">A4 · Portrait</span>
+        </div>
+        <div class="viewer-wrap">
+          <iframe id="pdfFrame" title="Print Preview"></iframe>
+          <div class="loading-overlay active" id="loadingOverlay">
+            <div class="spinner"></div>
+            <span id="loadingText">Rendering print preview...</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div>
+            <h1>Print</h1>
+            <p class="sidebar-sub">CoDesk Desktop Print Manager</p>
+          </div>
+        </div>
+
+        <div class="sidebar-body">
+          <div class="field">
+            <label for="printerSelect">Destination</label>
+            <select id="printerSelect">
+              <option value="__SAVE_PDF__">Save as PDF</option>
+            </select>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="paperSize">Paper Size</label>
+              <select id="paperSize">
+                <option value="A4" selected>A4</option>
+                <option value="Letter">Letter</option>
+                <option value="A5">A5</option>
+                <option value="Legal">Legal</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="copiesInput">Copies</label>
+              <input id="copiesInput" type="number" min="1" max="99" value="1" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Layout</label>
+            <div class="seg">
+              <button type="button" class="seg-btn active" data-orient="portrait">Portrait</button>
+              <button type="button" class="seg-btn" data-orient="landscape">Landscape</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="marginsSelect">Margins</label>
+              <select id="marginsSelect">
+                <option value="default" selected>Default</option>
+                <option value="minimum">Minimum</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="colorMode">Color</label>
+              <select id="colorMode">
+                <option value="color" selected>Color</option>
+                <option value="bw">Black &amp; White</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <span>Background graphics</span>
+            <input id="bgToggle" type="checkbox" checked />
+          </label>
+
+          <div class="status-error" id="errorBox"></div>
+
+          <button type="button" class="link-btn" id="systemDialogBtn">
+            Print using system dialog...
+          </button>
+        </div>
+
+        <div class="sidebar-footer">
+          <button type="button" class="btn btn-cancel" id="cancelBtn">Cancel</button>
+          <button type="button" class="btn btn-print" id="printBtn">Print</button>
+        </div>
+      </aside>
+    </div>
+
+    <script>
+      const printerSelect = document.getElementById("printerSelect");
+      const paperSize = document.getElementById("paperSize");
+      const copiesInput = document.getElementById("copiesInput");
+      const marginsSelect = document.getElementById("marginsSelect");
+      const colorMode = document.getElementById("colorMode");
+      const bgToggle = document.getElementById("bgToggle");
+      const pdfFrame = document.getElementById("pdfFrame");
+      const loadingOverlay = document.getElementById("loadingOverlay");
+      const loadingText = document.getElementById("loadingText");
+      const pageSpecBadge = document.getElementById("pageSpecBadge");
+      const docTitleEl = document.getElementById("docTitle");
+      const errorBox = document.getElementById("errorBox");
+      const printBtn = document.getElementById("printBtn");
+      const cancelBtn = document.getElementById("cancelBtn");
+      const systemDialogBtn = document.getElementById("systemDialogBtn");
+      const orientBtns = Array.from(document.querySelectorAll("[data-orient]"));
+
+      let landscape = false;
+      let currentBlobUrl = null;
+
+      function getOptions() {
+        return {
+          deviceName: printerSelect.value,
+          pageSize: paperSize.value,
+          copies: Math.max(1, parseInt(copiesInput.value, 10) || 1),
+          landscape,
+          marginsType: marginsSelect.value,
+          printBackground: bgToggle.checked,
+          color: colorMode.value === "color",
+        };
+      }
+
+      function updateLabels() {
+        pageSpecBadge.textContent = `${paperSize.value} · ${landscape ? "Landscape" : "Portrait"}`;
+        printBtn.textContent =
+          printerSelect.value === "__SAVE_PDF__" ? "Save PDF" : "Print";
+      }
+
+      function setError(msg) {
+        if (!msg) {
+          errorBox.classList.remove("active");
+          errorBox.textContent = "";
+          return;
+        }
+        errorBox.textContent = msg;
+        errorBox.classList.add("active");
+      }
+
+      function setPdfBytes(bytes) {
+        if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+        const blob = new Blob([bytes], { type: "application/pdf" });
+        currentBlobUrl = URL.createObjectURL(blob);
+        pdfFrame.src = `${currentBlobUrl}#toolbar=0&navpanes=0&view=FitH`;
+      }
+
+      async function refreshPreview() {
+        setError("");
+        loadingText.textContent = "Rendering print preview...";
+        loadingOverlay.classList.add("active");
+        try {
+          const res = await window.api.renderPrintPreviewPdf(getOptions());
+          if (res?.success && res.bytes) {
+            setPdfBytes(res.bytes);
+          } else {
+            setError(res?.message || "Failed to generate print preview.");
+          }
+        } catch (err) {
+          setError(err?.message || "Failed to generate print preview.");
+        } finally {
+          loadingOverlay.classList.remove("active");
+        }
+      }
+
+      function populatePrinters(printers = []) {
+        const prev = localStorage.getItem("codesk_last_printer") || "";
+        printerSelect.innerHTML = "";
+
+        const pdfOpt = document.createElement("option");
+        pdfOpt.value = "__SAVE_PDF__";
+        pdfOpt.textContent = "Save as PDF";
+        printerSelect.appendChild(pdfOpt);
+
+        let defaultName = "";
+        for (const p of printers) {
+          const opt = document.createElement("option");
+          opt.value = p.name;
+          opt.textContent = p.isDefault ? `${p.displayName || p.name} (Default)` : (p.displayName || p.name);
+          printerSelect.appendChild(opt);
+          if (p.isDefault) defaultName = p.name;
+        }
+
+        if (prev && Array.from(printerSelect.options).some((o) => o.value === prev)) {
+          printerSelect.value = prev;
+        } else if (defaultName) {
+          printerSelect.value = defaultName;
+        }
+        updateLabels();
+      }
+
+      window.api.receive("print-preview-init", (payload) => {
+        if (payload?.title) docTitleEl.textContent = payload.title;
+        if (Array.isArray(payload?.printers)) populatePrinters(payload.printers);
+        if (payload?.bytes) {
+          setPdfBytes(payload.bytes);
+          loadingOverlay.classList.remove("active");
+        } else {
+          refreshPreview();
+        }
+      });
+
+      printerSelect.addEventListener("change", () => {
+        localStorage.setItem("codesk_last_printer", printerSelect.value);
+        updateLabels();
+      });
+
+      orientBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          landscape = btn.dataset.orient === "landscape";
+          orientBtns.forEach((b) => b.classList.toggle("active", b === btn));
+          updateLabels();
+          refreshPreview();
+        });
+      });
+
+      [paperSize, marginsSelect, bgToggle].forEach((el) => {
+        el.addEventListener("change", () => {
+          updateLabels();
+          refreshPreview();
+        });
+      });
+
+      printBtn.addEventListener("click", async () => {
+        setError("");
+        const opts = getOptions();
+        printBtn.disabled = true;
+        printBtn.textContent = opts.deviceName === "__SAVE_PDF__" ? "Saving..." : "Printing...";
+        try {
+          const res = await window.api.executePrintJob(opts);
+          if (res?.cancelled) {
+            updateLabels();
+            printBtn.disabled = false;
+            return;
+          }
+          if (!res?.success) {
+            setError(res?.message || "Print failed.");
+            updateLabels();
+            printBtn.disabled = false;
+          }
+        } catch (err) {
+          setError(err?.message || "Print failed.");
+          updateLabels();
+          printBtn.disabled = false;
+        }
+      });
+
+      cancelBtn.addEventListener("click", () => window.close());
+
+      systemDialogBtn.addEventListener("click", () => {
+        window.api.openSystemPrintDialog();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") window.close();
+        if (e.key === "Enter" && document.activeElement?.tagName !== "SELECT") {
+          printBtn.click();
+        }
+      });
+
+      updateLabels();
+    </script>
+  </body>
+</html>
+

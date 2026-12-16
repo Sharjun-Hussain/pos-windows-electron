@@ -9,16 +9,35 @@ export const ReportLayout = ({ children, title, subtitle, filters, stats, report
   
   const effectiveOrientation = orientation || report.orientation || 'portrait';
   const themeColor = report.primaryColor || "#10b981";
+  const getLogoUrl = (logoPath) => {
+    if (!logoPath) return null;
+    if (/^(https?:|data:|blob:)/i.test(logoPath)) return logoPath;
+    const serverBase =
+      (typeof window !== "undefined" && window.api?.getServerUrl?.()) ||
+      process.env.NEXT_PUBLIC_API_BASE_URL ||
+      "";
+    const baseUrl = serverBase.replace(/\/api\/v1\/?$/, "").replace(/\/$/, "");
+    const cleanPath = logoPath.replace(/^\/+/, "");
+    return baseUrl ? `${baseUrl}/${cleanPath}` : `/${cleanPath}`;
+  };
+  const businessLogo = getLogoUrl(business?.logo);
   
   return (
-    <div className="p-8 text-slate-900 bg-white" style={{ width: effectiveOrientation === 'landscape' ? "297mm" : "210mm", minHeight: effectiveOrientation === 'landscape' ? "210mm" : "297mm", fontSize: `${report.fontSize}pt`, fontFamily: 'Arial, Helvetica, sans-serif' }}>
+    <div className="report-layout-root p-6 print:p-0 text-slate-900 bg-white flex flex-col" style={{ width: effectiveOrientation === 'landscape' ? "297mm" : "210mm", minHeight: effectiveOrientation === 'landscape' ? "210mm" : "297mm", fontSize: `${report.fontSize}pt`, fontFamily: 'Arial, Helvetica, sans-serif' }}>
       
       {/* Global Print CSS */}
       <style type="text/css" media="print">
         {`
-          @page { size: ${report.pageSize || 'A4'} ${effectiveOrientation}; margin: 0mm; }
+          @page { size: ${report.pageSize || 'A4'} ${effectiveOrientation}; margin: 10mm 8mm; }
           body { margin: 0; padding: 0; -webkit-print-color-adjust: exact; }
           * { font-family: Arial, Helvetica, sans-serif !important; }
+          .report-layout-root { width: 100% !important; max-width: 100% !important; min-height: auto !important; }
+          .report-shell-table { width: 100%; border-collapse: collapse; }
+          .report-shell-table > tbody > tr > td { padding: 0; border: none !important; }
+          .report-shell-table > tfoot > tr > td { padding: 0; border: none !important; }
+          .report-shell-table table tr { break-inside: avoid; page-break-inside: avoid; }
+          .report-shell-table table thead { display: table-header-group; }
+          .report-fixed-footer { position: fixed; bottom: 0; left: 0; right: 0; background: #ffffff; z-index: 50; }
           .report-table thead th { background-color: ${report.accentTableHead ? themeColor : '#f1f5f9'} !important; color: ${report.accentTableHead ? 'white' : '#475569'} !important; }
           .report-table th, .report-table td {
              border-bottom: ${report.showBorders ? '1px solid #e2e8f0' : 'none'} !important;
@@ -32,9 +51,21 @@ export const ReportLayout = ({ children, title, subtitle, filters, stats, report
         <div>
           <div className="flex items-center gap-3 mb-2">
              {report.showLogo && (
-               <div className="bg-slate-900 rounded flex items-center justify-center text-white font-bold" style={{ height: `${report.logoHeight}px`, width: `${report.logoHeight}px`, fontSize: `${report.logoHeight/3}px` }}>
-                 {business?.name?.[0] || "P"}
-               </div>
+               businessLogo ? (
+                 <img
+                   src={businessLogo}
+                   alt={business?.name || BRAND.name}
+                   className="object-contain rounded shrink-0"
+                   style={{
+                     height: `${report.logoHeight || 48}px`,
+                     maxWidth: `${(report.logoHeight || 48) * 2.5}px`,
+                   }}
+                 />
+               ) : (
+                 <div className="bg-slate-900 rounded flex items-center justify-center text-white font-bold shrink-0" style={{ height: `${report.logoHeight || 48}px`, width: `${report.logoHeight || 48}px`, fontSize: `${(report.logoHeight || 48) / 3}px` }}>
+                   {business?.name?.[0] || "P"}
+                 </div>
+               )
              )}
              <div>
                <h1 className="text-2xl font-bold uppercase tracking-wider text-slate-900">{business?.name || BRAND.name}</h1>
@@ -77,13 +108,26 @@ export const ReportLayout = ({ children, title, subtitle, filters, stats, report
         </div>
       </div>
 
-      {/* --- CONTENT --- */}
+      {/* --- CONTENT (wrapped with tfoot spacer so repeating footer never overlaps rows) --- */}
       <div className="flex-1">
-        {children}
+        <table className="report-shell-table w-full border-collapse">
+          <tbody>
+            <tr>
+              <td>{children}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>
+                <div className="h-11" aria-hidden="true" />
+              </td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
 
-      {/* --- FOOTER --- */}
-      <div className="fixed bottom-10 left-10 right-10 pt-4 border-t border-slate-200 text-center text-[10px] text-slate-400 flex justify-between items-center">
+      {/* --- REPEATING FOOTER ON EVERY PAGE --- */}
+      <div className="report-fixed-footer pt-2.5 pb-1 border-t border-slate-200 text-center text-[10px] text-slate-400 flex justify-between items-center bg-white">
         {report.showPrintedBy && <span>Printed by Authorized User</span>}
         <span className="flex-1 px-8 italic">{report.footerText}</span>
         {report.showPageNumbers && <span>Page 1 of 1</span>}

@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 contextBridge.exposeInMainWorld(
     "api", {
@@ -20,7 +20,17 @@ contextBridge.exposeInMainWorld(
         // Printing
         getPrinters: () => ipcRenderer.invoke('get-printers'),
         printSilent: (data) => ipcRenderer.invoke('print-silent', data),
+        openPrintPreview: (payload) => ipcRenderer.invoke('open-print-preview', payload),
+        renderPrintPreviewPdf: (opts) => ipcRenderer.invoke('render-print-preview-pdf', opts),
+        executePrintJob: (opts) => ipcRenderer.invoke('execute-print-job', opts),
+        openSystemPrintDialog: () => ipcRenderer.invoke('open-system-print-dialog'),
         
+        // Zoom
+        setZoomFactor: (factor) => {
+            const clamped = Math.min(2, Math.max(0.5, Number(factor) || 1));
+            webFrame.setZoomFactor(clamped);
+        },
+
         openNewWindow: (url) => ipcRenderer.send('open-new-window', url),
         
         // Generic channels
@@ -31,7 +41,7 @@ contextBridge.exposeInMainWorld(
             }
         },
         receive: (channel, func) => {
-            let validChannels = ["fromMain", "splash-status"];
+            let validChannels = ["fromMain", "splash-status", "print-preview-init"];
             if (validChannels.includes(channel)) {
                 ipcRenderer.on(channel, (event, ...args) => func(...args));
             }

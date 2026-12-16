@@ -1,4 +1,4 @@
-import { Banknote, CreditCard, QrCode, Smartphone, ScrollText } from "lucide-react";
+import { Banknote, CreditCard, QrCode, Smartphone, ScrollText, Wallet } from "lucide-react";
 
 export const AVAILABLE_PAYMENTS = [
   { id: "cash", label: "Cash", icon: Banknote, desc: "Physical currency" },
@@ -8,4 +8,5 @@ export const AVAILABLE_PAYMENTS = [
   { id: "qr", label: "QR Payment", icon: QrCode, desc: "Scan to pay" },
   { id: "wallet", label: "Digital Wallet", icon: Smartphone, desc: "Apple Pay / Google Pay" },
   { id: "cheque", label: "Cheque Basis", icon: ScrollText, desc: "Physical cheque settlement" },
+  { id: "koko", label: "KoKo / Other", icon: Wallet, desc: "KoKo BNPL & other tenders" },
 ];

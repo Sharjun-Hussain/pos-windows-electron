@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { BRAND } from "@/config/brand";
 
 import { useAppSettings } from "@/app/hooks/useAppSettings";
@@ -246,19 +246,30 @@ const ShiftDetailReport = ({ shiftId, onClose }) => {
                 </h3>
               </div>
               <div className="bg-muted/30 rounded-xl p-6 space-y-4 border border-border">
-                 {Object.entries(paymentBreakdown || {}).map(([method, amount]) => (
+                 {Object.entries(paymentBreakdown || {}).map(([method, amount]) => {
+                   const key = method.toLowerCase();
+                   const label = key === 'exchange_slip'
+                     ? 'Exchange Slip'
+                     : key === 'koko'
+                       ? 'KoKo / Other'
+                       : key === 'qr'
+                         ? 'QR'
+                         : method.replace(/[_-]+/g, ' ');
+                   return (
                    <div key={method} className="flex justify-between items-center group text-foreground">
                       <div className="flex items-center gap-4">
                          <div className={cn(
                            "size-2 rounded-full",
-                           method.toLowerCase() === 'cash' ? "bg-emerald-500" :
-                           method.toLowerCase() === 'card' ? "bg-indigo-500" : "bg-amber-500"
+                           key === 'cash' ? "bg-emerald-500" :
+                           key === 'card' ? "bg-indigo-500" :
+                           key === 'exchange_slip' ? "bg-sky-500" : "bg-amber-500"
                          )} />
-                         <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">{method}</span>
+                         <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors capitalize">{label}</span>
                       </div>
                       <span className="text-base font-bold tabular-nums">{formatCurrency(amount)}</span>
                    </div>
-                 ))}
+                   );
+                 })}
                  {(!paymentBreakdown || Object.keys(paymentBreakdown || {}).length === 0) && (
                     <div className="flex flex-col items-center py-6 opacity-30 text-foreground">
                        <AlertCircle className="size-8 mb-2" />

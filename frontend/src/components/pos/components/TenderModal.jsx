@@ -24,6 +24,7 @@ const AVAILABLE_METHODS = [
   { id: "qr", label: "QR Payment", icon: QrCode },
   { id: "wallet", label: "Digital Wallet", icon: Wallet },
   { id: "cheque", label: "Cheque Basis", icon: ScrollText },
+  { id: "koko", label: "KoKo / Other", icon: Wallet },
   { id: "credit", label: "Credit / Account", icon: Users },
 ];
 
@@ -44,6 +45,7 @@ const TenderModal = ({
     qr: 0,
     wallet: 0,
     cheque: 0,
+    koko: 0,
     credit: 0
   });
 
@@ -70,6 +72,7 @@ const TenderModal = ({
         qr: 0,
         wallet: 0,
         cheque: 0,
+        koko: 0,
         credit: 0
       });
       setLastDiscount(0);
@@ -85,7 +88,7 @@ const TenderModal = ({
     if (!enableMultiplePayments) {
       // Reset all and put total in selected
       const newPayments = {
-        cash: 0, card: 0, online: 0, web: 0, qr: 0, wallet: 0, cheque: 0, credit: 0
+        cash: 0, card: 0, online: 0, web: 0, qr: 0, wallet: 0, cheque: 0, koko: 0, credit: 0
       };
       newPayments[methodId] = totalAmount;
       setPayments(newPayments);

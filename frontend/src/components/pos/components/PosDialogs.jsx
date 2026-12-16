@@ -1027,6 +1027,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const formatPaymentMethodLabel = (method) => {
   if (method === "exchange_slip") return "Exchange Slip";
+  if (method === "koko") return "KoKo / Other";
   if (method === "qr") return "QR";
   return String(method || "")
     .replace(/[_-]+/g, " ")

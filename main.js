@@ -3,6 +3,7 @@ const semver = require('semver');
 const path = require('path');
 const { fork } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const axios = require('axios');
 const mysql = require('mysql2/promise');
 const userDataPath = app.getPath('userData');
@@ -643,6 +644,248 @@ ipcMain.handle('test-db-connection', async (event, config) => {
 
 ipcMain.handle('get-printers', async (event) => {
     return await event.sender.getPrintersAsync();
+});
+
+let printPreviewWindow = null;
+let printPreviewSourceContents = null;
+let printTemplateWorkerWindow = null;
+let printPreviewTempHtml = null;
+let printPreviewDocTitle = 'Document';
+
+function buildPdfOptions(opts = {}) {
+    const marginPreset = opts.marginsType || 'default';
+    const marginVal = marginPreset === 'none' ? 0 : marginPreset === 'minimum' ? 0.2 : 0.4;
+    return {
+        landscape: Boolean(opts.landscape),
+        pageSize: opts.pageSize || 'A4',
+        printBackground: opts.printBackground !== false,
+        preferCSSPageSize: false,
+        margins: {
+            top: marginVal,
+            bottom: marginVal,
+            left: marginVal,
+            right: marginVal
+        }
+    };
+}
+
+async function applyTemplatePageOverride(contents, opts = {}) {
+    if (!contents || contents.isDestroyed()) return;
+    if (!printTemplateWorkerWindow || contents !== printTemplateWorkerWindow.webContents) return;
+    const pageSize = String(opts.pageSize || 'A4').replace(/[^a-zA-Z0-9]/g, '') || 'A4';
+    const orient = opts.landscape ? 'landscape' : 'portrait';
+    const isLandscape = Boolean(opts.landscape);
+    await contents.executeJavaScript(`
+        (() => {
+            let styleEl = document.getElementById('__codesk_page_override');
+            if (!styleEl) {
+                styleEl = document.createElement('style');
+                styleEl.id = '__codesk_page_override';
+                document.body.appendChild(styleEl);
+            }
+            styleEl.textContent = '@page { size: ${pageSize} ${orient}; }';
+            document.querySelectorAll('[style*="210mm"], [style*="297mm"]').forEach((el) => {
+                if (el.dataset.origW === undefined) el.dataset.origW = el.style.width || '';
+                if (el.dataset.origH === undefined) el.dataset.origH = el.style.minHeight || '';
+                if (${isLandscape}) {
+                    el.style.width = '100%';
+                    el.style.minHeight = 'auto';
+                } else {
+                    el.style.width = el.dataset.origW;
+                    el.style.minHeight = el.dataset.origH;
+                }
+            });
+        })();
+    `).catch(() => {});
+}
+
+function cleanupPrintPreviewResources() {
+    if (printTemplateWorkerWindow && !printTemplateWorkerWindow.isDestroyed()) {
+        printTemplateWorkerWindow.destroy();
+    }
+    printTemplateWorkerWindow = null;
+    printPreviewSourceContents = null;
+    if (printPreviewTempHtml) {
+        try { fs.unlinkSync(printPreviewTempHtml); } catch { /* ignore */ }
+        printPreviewTempHtml = null;
+    }
+}
+
+function injectBaseHref(html, baseHref) {
+    if (!baseHref || /<base\s/i.test(html)) return html;
+    const baseTag = `<base href="${String(baseHref).replace(/"/g, '&quot;')}" />`;
+    if (/<head[^>]*>/i.test(html)) {
+        return html.replace(/<head([^>]*)>/i, `<head$1>${baseTag}`);
+    }
+    return `<!doctype html><html><head>${baseTag}</head><body>${html}</body></html>`;
+}
+
+ipcMain.handle('open-print-preview', async (event, payload = {}) => {
+    const callerContents = event.sender;
+    const parentWin = BrowserWindow.fromWebContents(callerContents);
+
+    if (printPreviewWindow && !printPreviewWindow.isDestroyed()) {
+        printPreviewWindow.close();
+    }
+    cleanupPrintPreviewResources();
+
+    const docTitle = payload?.title || callerContents.getTitle() || 'Document Preview';
+    printPreviewDocTitle = docTitle;
+    const printersPromise = callerContents.getPrintersAsync().catch(() => []);
+
+    if (payload?.html) {
+        const preparedHtml = injectBaseHref(payload.html, payload.baseHref);
+        const tmpFile = path.join(os.tmpdir(), `codesk-print-${Date.now()}.html`);
+        fs.writeFileSync(tmpFile, preparedHtml, 'utf8');
+        printPreviewTempHtml = tmpFile;
+
+        printTemplateWorkerWindow = new BrowserWindow({
+            show: false,
+            width: 1024,
+            height: 768,
+            webPreferences: {
+                nodeIntegration: false,
+                contextIsolation: true
+            }
+        });
+
+        await new Promise((resolve) => {
+            printTemplateWorkerWindow.webContents.once('did-finish-load', () => {
+                setTimeout(resolve, 120);
+            });
+            printTemplateWorkerWindow.loadFile(tmpFile);
+        });
+
+        printPreviewSourceContents = printTemplateWorkerWindow.webContents;
+    } else {
+        printPreviewSourceContents = callerContents;
+    }
+
+    const [printers, pdfBuffer] = await Promise.all([
+        printersPromise,
+        printPreviewSourceContents.printToPDF(buildPdfOptions({})).catch(() => null)
+    ]);
+
+    printPreviewWindow = new BrowserWindow({
+        width: 1020,
+        height: 740,
+        minWidth: 760,
+        minHeight: 540,
+        parent: parentWin || undefined,
+        modal: Boolean(parentWin),
+        title: `Print Preview — ${docTitle}`,
+        autoHideMenuBar: true,
+        show: false,
+        icon: path.join(__dirname, 'assets/icon.png'),
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            preload: path.join(__dirname, 'preload.js')
+        }
+    });
+
+    printPreviewWindow.setMenuBarVisibility(false);
+    printPreviewWindow.loadFile(path.join(__dirname, 'print-preview.html'));
+
+    printPreviewWindow.webContents.once('did-finish-load', () => {
+        if (!printPreviewWindow || printPreviewWindow.isDestroyed()) return;
+        printPreviewWindow.webContents.send('print-preview-init', {
+            title: docTitle,
+            printers,
+            bytes: pdfBuffer ? new Uint8Array(pdfBuffer) : null
+        });
+        printPreviewWindow.show();
+        printPreviewWindow.focus();
+    });
+
+    printPreviewWindow.on('closed', () => {
+        printPreviewWindow = null;
+        cleanupPrintPreviewResources();
+    });
+
+    return { success: true };
+});
+
+ipcMain.handle('render-print-preview-pdf', async (_event, opts = {}) => {
+    if (!printPreviewSourceContents || printPreviewSourceContents.isDestroyed()) {
+        return { success: false, message: 'Source document is no longer available.' };
+    }
+    try {
+        await applyTemplatePageOverride(printPreviewSourceContents, opts);
+        const pdfBuffer = await printPreviewSourceContents.printToPDF(buildPdfOptions(opts));
+        return { success: true, bytes: new Uint8Array(pdfBuffer) };
+    } catch (err) {
+        return { success: false, message: err.message };
+    }
+});
+
+ipcMain.handle('execute-print-job', async (_event, opts = {}) => {
+    if (!printPreviewSourceContents || printPreviewSourceContents.isDestroyed()) {
+        return { success: false, message: 'Source document is no longer available.' };
+    }
+
+    await applyTemplatePageOverride(printPreviewSourceContents, opts);
+
+    if (opts.deviceName === '__SAVE_PDF__') {
+        try {
+            const now = new Date();
+            const todayStr = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
+            let baseName = (printPreviewDocTitle || printPreviewSourceContents.getTitle() || 'Document')
+                .replace(/[<>:"/\\|?*]+/g, ' ')
+                .replace(/_/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim() || 'Document';
+            if (!/\([^)]+\)$/.test(baseName)) {
+                baseName = `${baseName} (${todayStr})`;
+            }
+            const saveRes = await dialog.showSaveDialog(printPreviewWindow || undefined, {
+                title: 'Save as PDF',
+                defaultPath: `${baseName}.pdf`,
+                filters: [{ name: 'PDF Document', extensions: ['pdf'] }]
+            });
+            if (saveRes.canceled || !saveRes.filePath) {
+                return { success: false, cancelled: true };
+            }
+            const pdfBuffer = await printPreviewSourceContents.printToPDF(buildPdfOptions(opts));
+            fs.writeFileSync(saveRes.filePath, pdfBuffer);
+            if (printPreviewWindow && !printPreviewWindow.isDestroyed()) {
+                printPreviewWindow.close();
+            }
+            return { success: true, filePath: saveRes.filePath };
+        } catch (err) {
+            return { success: false, message: err.message };
+        }
+    }
+
+    return new Promise((resolve) => {
+        printPreviewSourceContents.print({
+            silent: true,
+            deviceName: opts.deviceName || '',
+            copies: Math.max(1, Number(opts.copies) || 1),
+            landscape: Boolean(opts.landscape),
+            pageSize: opts.pageSize || 'A4',
+            printBackground: opts.printBackground !== false,
+            color: opts.color !== false,
+            margins: { marginType: opts.marginsType || 'default' }
+        }, (success, failureReason) => {
+            if (success && printPreviewWindow && !printPreviewWindow.isDestroyed()) {
+                printPreviewWindow.close();
+            }
+            if (success) resolve({ success: true });
+            else resolve({ success: false, message: failureReason || 'Print failed.' });
+        });
+    });
+});
+
+ipcMain.handle('open-system-print-dialog', async () => {
+    const target = printPreviewSourceContents;
+    if (printPreviewWindow && !printPreviewWindow.isDestroyed()) {
+        printPreviewWindow.close();
+    }
+    if (target && !target.isDestroyed()) {
+        target.print({ silent: false, printBackground: true });
+    }
+    return { success: true };
 });
 
 ipcMain.handle('print-silent', async (event, { html, printerName, options = {} }) => {

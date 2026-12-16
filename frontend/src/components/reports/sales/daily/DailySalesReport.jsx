@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { PageHeader } from '@/components/general/page-header';
 import { BRAND } from "@/config/brand";
 
@@ -81,6 +81,23 @@ import { toast } from "sonner";
 import { exportToCSV, exportToExcel } from "@/lib/exportUtils";
 
 // Pagination completely removed
+
+const formatPaymentMethodLabel = (method) => {
+  const key = String(method || "").toLowerCase();
+  if (key === "exchange_slip") return "Exchange Slip";
+  if (key === "koko") return "KoKo / Other";
+  if (key === "qr") return "QR";
+  return String(method || "").replace(/[_-]+/g, " ");
+};
+
+const getPaymentBadgeClass = (method) => {
+  const key = String(method || "").toLowerCase();
+  if (key === "card") return "bg-blue-50 text-blue-600";
+  if (key === "cash") return "bg-emerald-50 text-emerald-600";
+  if (key === "cheque") return "bg-purple-50 text-purple-600";
+  if (key === "exchange_slip") return "bg-sky-50 text-sky-600";
+  return "bg-gray-100 text-muted-foreground";
+};
 
 export default function DailySalesSummaryPage() {
   const { data: session } = useSession();
@@ -443,7 +460,7 @@ export default function DailySalesSummaryPage() {
   const handlePrint = useReactToPrint({
     contentRef: printRef,
     documentTitle: "Sales_Report",
-    onBeforeGetContent: () => {
+    onBeforePrint: () => {
       return new Promise((resolve) => {
         promiseResolveRef.current = resolve;
         setIsPrinting(true);
@@ -545,6 +562,8 @@ export default function DailySalesSummaryPage() {
         online: "bg-cyan-500",
         qr: "bg-indigo-500",
         wallet: "bg-pink-500",
+        koko: "bg-teal-500",
+        exchange_slip: "bg-sky-500",
       };
       return colors[method.toLowerCase()] || "bg-slate-400";
     };
@@ -577,7 +596,7 @@ export default function DailySalesSummaryPage() {
                   <div
                     className={cn("size-2 rounded-full", getColor(method))}
                   />
-                  <span className="capitalize">{method}</span>{" "}
+                  <span className="capitalize">{formatPaymentMethodLabel(method)}</span>{" "}
                   {breakdown[method]}%
                 </div>
               ),
@@ -2074,18 +2093,10 @@ export default function DailySalesSummaryPage() {
                                   variant="outline"
                                   className={cn(
                                     "text-[9px] font-bold h-5 px-2 shadow-none border-none rounded-md transition-all",
-                                    pmt.payment_method?.toLowerCase() === "card"
-                                      ? "bg-blue-50 text-blue-600"
-                                      : pmt.payment_method?.toLowerCase() ===
-                                          "cash"
-                                        ? "bg-emerald-50 text-emerald-600"
-                                        : pmt.payment_method?.toLowerCase() ===
-                                            "cheque"
-                                          ? "bg-purple-50 text-purple-600"
-                                          : "bg-gray-100 text-muted-foreground",
+                                    getPaymentBadgeClass(pmt.payment_method),
                                   )}
                                 >
-                                  {pmt.payment_method}
+                                  {formatPaymentMethodLabel(pmt.payment_method)}
                                 </Badge>
                               ))
                             ) : (
@@ -2093,16 +2104,10 @@ export default function DailySalesSummaryPage() {
                                 variant="outline"
                                 className={cn(
                                   "text-[9px] font-bold h-5 px-2 shadow-none border-none rounded-md transition-all",
-                                  item.type?.toLowerCase() === "card"
-                                    ? "bg-blue-50 text-blue-600"
-                                    : item.type?.toLowerCase() === "cash"
-                                      ? "bg-emerald-50 text-emerald-600"
-                                      : item.type?.toLowerCase() === "cheque"
-                                        ? "bg-purple-50 text-purple-600"
-                                        : "bg-gray-100 text-muted-foreground",
+                                  getPaymentBadgeClass(item.type),
                                 )}
                               >
-                                {item.type}
+                                {formatPaymentMethodLabel(item.type)}
                               </Badge>
                             )}
 
