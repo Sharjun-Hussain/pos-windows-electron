@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, shell, dialog, Menu } = require('electron');
 const semver = require('semver');
 const path = require('path');
 const { fork } = require('child_process');
@@ -412,6 +412,7 @@ function createWindow(url = null) {
         height: height,
         title: "CoDesk",
         show: false,
+        backgroundColor: '#f9fafb',
         webPreferences: {
             partition: 'persist:inzeedo',
             nodeIntegration: false,
@@ -423,14 +424,27 @@ function createWindow(url = null) {
     });
 
     win.setMenuBarVisibility(false);
-// ← TEMP DEBUG: remove after fixing white screen
+    if (!isDev) {
+        Menu.setApplicationMenu(null);
+    }
+
+    // Block hard refresh shortcuts (Ctrl+R / Cmd+R / Ctrl+Shift+R / F5) in POS Windows
+    // so cashiers never trigger an Electron reload flash or blank screen.
+    win.webContents.on('before-input-event', (event, input) => {
+        if (input.type !== 'keyDown') return;
+        const key = (input.key || '').toLowerCase();
+        if (((input.control || input.meta) && key === 'r') || key === 'f5') {
+            event.preventDefault();
+        }
+    });
 
     const loadWithRetry = () => {
+        const hash = url && url.includes('#') ? url.split('#')[1] : undefined;
+
         // In packaged production, load the Vite dist/index.html directly from disk
         // so navigation/reopen with HashRouter NEVER white-screens or 404s.
         if (app.isPackaged) {
             const indexPath = path.join(process.resourcesPath, 'frontend/index.html');
-            const hash = url && url.includes('#') ? url.split('#')[1] : undefined;
             win.loadFile(indexPath, hash ? { hash } : undefined).catch((err) => {
                 console.error('Failed to load frontend index.html:', err);
             });
@@ -438,7 +452,7 @@ function createWindow(url = null) {
         }
 
         // Dev mode: load Vite dev server on 5173
-        const devUrl = 'http://localhost:5173';
+        const devUrl = hash ? `http://localhost:5173/#${hash}` : 'http://localhost:5173';
         win.loadURL(devUrl).catch(() => {
             console.log('⏳ Vite dev server not ready, retrying in 500ms...');
             setTimeout(loadWithRetry, 500);
@@ -453,6 +467,89 @@ function createWindow(url = null) {
             // ← TEMP DEBUG: open DevTools so we can see network errors on Client PCs (Dev only)
             win.webContents.openDevTools();
         }
+    });
+
+    // Handle window.open() cleanly in Electron so relative app routes (like Shift Z-Read
+    // report /reports/sales/product?shift_id=...&auto_print=true) never spawn a blank
+    // white "codesk-pos-windows" popup pointing to a nonexistent file:// path.
+    win.webContents.setWindowOpenHandler(({ url: targetUrl }) => {
+        if (!targetUrl || targetUrl === 'about:blank') {
+            return {
+                action: 'allow',
+                overrideBrowserWindowOptions: {
+                    autoHideMenuBar: true,
+                    title: 'CoDesk',
+                    backgroundColor: '#ffffff',
+                    icon: path.join(__dirname, 'assets/icon.png')
+                }
+            };
+        }
+
+        try {
+            const parsed = new URL(targetUrl);
+
+            // Relative route opened from packaged file:// app (e.g. file:///C:/reports/sales/product?shift_id=...)
+            if (parsed.protocol === 'file:') {
+                const routePath = parsed.pathname.replace(/^\/[a-zA-Z]:/, '');
+                const isStaticFile = /\.(pdf|png|jpe?g|webp|gif|svg|html?)$/i.test(routePath);
+                if (!isStaticFile) {
+                    const hashTarget = parsed.hash && parsed.hash.startsWith('#/')
+                        ? parsed.hash
+                        : `#${routePath.startsWith('/') ? '' : '/'}${routePath}${parsed.search}`;
+                    createWindow(hashTarget);
+                    return { action: 'deny' };
+                }
+                return {
+                    action: 'allow',
+                    overrideBrowserWindowOptions: {
+                        autoHideMenuBar: true,
+                        title: 'CoDesk',
+                        backgroundColor: '#ffffff',
+                        icon: path.join(__dirname, 'assets/icon.png')
+                    }
+                };
+            }
+
+            // Dev-mode relative route opened against Vite dev server
+            if (
+                (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
+                parsed.port === '5173'
+            ) {
+                const hashTarget = parsed.hash && parsed.hash.startsWith('#/')
+                    ? parsed.hash
+                    : `#${parsed.pathname}${parsed.search}`;
+                createWindow(hashTarget);
+                return { action: 'deny' };
+            }
+
+            // Backend uploaded files / PDFs on localhost or configured server
+            const isLocalBackend =
+                parsed.hostname === 'localhost' ||
+                parsed.hostname === '127.0.0.1' ||
+                (process.env.SERVER_URL && targetUrl.startsWith(process.env.SERVER_URL));
+            if (isLocalBackend) {
+                return {
+                    action: 'allow',
+                    overrideBrowserWindowOptions: {
+                        autoHideMenuBar: true,
+                        title: 'CoDesk',
+                        backgroundColor: '#ffffff',
+                        icon: path.join(__dirname, 'assets/icon.png')
+                    }
+                };
+            }
+
+            // External links open in the user's default system browser
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                shell.openExternal(targetUrl);
+                return { action: 'deny' };
+            }
+        } catch (err) {
+            console.warn('Blocked invalid window.open URL:', targetUrl, err.message);
+            return { action: 'deny' };
+        }
+
+        return { action: 'deny' };
     });
 
     loadWithRetry();
@@ -542,6 +639,13 @@ function startBackend() {
 }
 
 // --- IPC HANDLERS ---
+ipcMain.on('set-theme-background', (event, isDark) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win && !win.isDestroyed()) {
+        win.setBackgroundColor(isDark ? '#0f0f11' : '#f9fafb');
+    }
+});
+
 ipcMain.handle('get-hwid', () => {
     return licensingService.getHWID();
 });

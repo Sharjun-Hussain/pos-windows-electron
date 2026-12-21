@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld(
         },
 
         openNewWindow: (url) => ipcRenderer.send('open-new-window', url),
+        setThemeBackground: (isDark) => ipcRenderer.send('set-theme-background', Boolean(isDark)),
         
         // Generic channels
         send: (channel, data) => {

@@ -65,23 +65,23 @@ const employeeFetcher = async ([url, token]) => {
 };
 
 // ── Section header helper ────────────────────────────────
-const SectionHeader = ({ icon: Icon, title, description, className = "mb-6" }) => (
+const SectionHeader = ({ icon: Icon, title, description, className = "mb-5" }) => (
   <div className={className}>
-    <div className="flex items-center gap-3 mb-2">
-      <div className="p-2 sm:p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl shadow-sm">
-        <Icon className="w-5 h-5 text-emerald-600" />
+    <div className="flex items-center gap-3">
+      <div className="p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-600 dark:text-emerald-400 shrink-0">
+        <Icon className="w-4 h-4" />
       </div>
       <div>
-        <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-none tracking-tight">{title}</h3>
-        {description && <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 font-medium mt-1">{description}</p>}
+        <h3 className="text-sm sm:text-base font-bold text-foreground leading-none tracking-tight">{title}</h3>
+        {description && <p className="text-xs text-muted-foreground font-medium mt-1">{description}</p>}
       </div>
     </div>
   </div>
 );
 
 // ── Input class helper ───────────────────────────────────
-const inputCls = "h-10 border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/50 dark:bg-slate-900/50 focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500 transition-all text-sm font-medium";
-const selectTriggerCls = "h-10 border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/50 dark:bg-slate-900/50 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-sm font-medium";
+const inputCls = "h-10 border-input rounded-xl bg-background text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-emerald-500/20 focus-visible:border-emerald-500 transition-all text-sm font-medium";
+const selectTriggerCls = "h-10 w-full border-input rounded-xl bg-background text-foreground focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-sm font-medium";
 
 // ── Main Form Component ──────────────────────────────────
 export function BranchForm({ initialData }) {
@@ -188,38 +188,38 @@ export function BranchForm({ initialData }) {
 
   if (isRestricted) {
     return (
-      <Card className="border-amber-200 bg-amber-50/20 overflow-hidden shadow-sm rounded-2xl">
+      <Card className="border-amber-500/30 bg-amber-500/5 overflow-hidden shadow-sm rounded-2xl">
         <div className="h-1 bg-amber-500 w-full" />
         <CardContent className="p-5 flex flex-col items-center text-center space-y-3">
-          <div className="p-2 bg-amber-100 rounded-full">
-            <Lock className="w-5 h-5 text-amber-600" />
+          <div className="p-2.5 bg-amber-500/15 border border-amber-500/25 rounded-full">
+            <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-base font-bold text-slate-900 leading-tight">Multi-Location Support Restricted</h2>
-            <p className="text-[11px] text-slate-500 max-w-sm mx-auto leading-relaxed">
-              Your organization is on the <span className="font-bold text-amber-700 underline decoration-amber-300">Essential Plan</span>, optimized for single-location operations.
+            <h2 className="text-base font-bold text-foreground leading-tight">Multi-Location Support Restricted</h2>
+            <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
+              Your organization is on the <span className="font-bold text-amber-600 dark:text-amber-400 underline decoration-amber-500/40">Essential Plan</span>, optimized for single-location operations.
             </p>
           </div>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl pt-1">
-            <div className="p-3 bg-white border border-slate-100 rounded-lg shadow-sm flex items-start gap-2 text-left">
+            <div className="p-3 bg-card border border-border rounded-xl shadow-sm flex items-start gap-2.5 text-left">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
-                <div className="text-[11px] font-bold text-slate-900 leading-none">Professional</div>
-                <p className="text-[9px] text-slate-400 mt-1 leading-tight">Up to 5 locations with centralized management.</p>
+                <div className="text-xs font-bold text-foreground leading-none">Professional</div>
+                <p className="text-[11px] text-muted-foreground mt-1 leading-tight">Up to 5 locations with centralized management.</p>
               </div>
             </div>
-            <div className="p-3 bg-white border border-slate-100 rounded-lg shadow-sm flex items-start gap-2 text-left">
+            <div className="p-3 bg-card border border-border rounded-xl shadow-sm flex items-start gap-2.5 text-left">
               <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
               <div>
-                <div className="text-[11px] font-bold text-slate-900 leading-none">Enterprise</div>
-                <p className="text-[9px] text-slate-400 mt-1 leading-tight">Unlimited branches with advanced inventory sync.</p>
+                <div className="text-xs font-bold text-foreground leading-none">Enterprise</div>
+                <p className="text-[11px] text-muted-foreground mt-1 leading-tight">Unlimited branches with advanced inventory sync.</p>
               </div>
             </div>
           </div>
 
           <div className="pt-2 flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => router.back()} className="h-8 px-4 text-[10px] font-semibold border-slate-200">
+            <Button size="sm" variant="outline" onClick={() => router.back()} className="h-8 px-4 text-[10px] font-semibold border-border">
               <X className="w-3.5 h-3.5 mr-2" /> Cancel
             </Button>
             <Button size="sm" className="h-8 px-5 bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/10 text-[10px] font-bold" onClick={() => router.push('/settings?tab=subscription')}>
@@ -236,9 +236,9 @@ export function BranchForm({ initialData }) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
 
         {/* ── Branch Details ── */}
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl relative overflow-hidden">
+        <Card className="bg-card border border-border shadow-sm rounded-2xl relative overflow-hidden">
           <CardContent className="p-6">
-            <SectionHeader icon={Building} title="Branch Details" />
+            <SectionHeader icon={Building} title="Branch Details" description="Basic branch identity and contact details" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {isSuperAdmin && (
                 <FormField
@@ -246,7 +246,7 @@ export function BranchForm({ initialData }) {
                   name="organization_id"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium">Organization</FormLabel>
+                      <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Organization</FormLabel>
                       <Select value={field.value ? String(field.value) : undefined} onValueChange={field.onChange} disabled={isFetchingOrgs}>
                         <FormControl>
                           <SelectTrigger className={selectTriggerCls}>
@@ -262,57 +262,57 @@ export function BranchForm({ initialData }) {
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormMessage className="text-xs" />
+                      <FormMessage className="text-[11px] font-medium text-red-500" />
                     </FormItem>
                   )}
                 />
               )}
               <FormField control={form.control} name="name" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Branch Name <span className="text-red-500">*</span></FormLabel>
+                  <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Branch Name <span className="text-red-500">*</span></FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+                      <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                       <Input placeholder="e.g., Main Branch" className={`${inputCls} pl-9`} {...field} />
                     </div>
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage className="text-[11px] font-medium text-red-500" />
                 </FormItem>
               )} />
               <FormField control={form.control} name="code" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Branch Code <span className="text-red-500">*</span></FormLabel>
+                  <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Branch Code <span className="text-red-500">*</span></FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+                      <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                       <Input placeholder="e.g., BR001" className={`${inputCls} pl-9`} {...field} />
                     </div>
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage className="text-[11px] font-medium text-red-500" />
                 </FormItem>
               )} />
               <FormField control={form.control} name="phone" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Phone <span className="text-red-500">*</span></FormLabel>
+                  <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Phone <span className="text-red-500">*</span></FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
-                      <Input type="tel" placeholder="+1234567890" className={`${inputCls} pl-9`} {...field} />
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                      <Input type="tel" placeholder="+94 77 123 4567" className={`${inputCls} pl-9`} {...field} />
                     </div>
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage className="text-[11px] font-medium text-red-500" />
                 </FormItem>
               )} />
               <FormField control={form.control} name="email" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Email <span className="text-muted-foreground font-normal text-xs">(optional)</span></FormLabel>
+                  <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Email <span className="text-muted-foreground/70 font-normal normal-case text-[11px]">(optional)</span></FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                       <Input type="email" placeholder="branch@example.com" className={`${inputCls} pl-9`} {...field} />
                     </div>
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage className="text-[11px] font-medium text-red-500" />
                 </FormItem>
               )} />
             </div>
@@ -320,53 +320,53 @@ export function BranchForm({ initialData }) {
         </Card>
 
         {/* ── Location & Hours ── */}
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl relative overflow-hidden">
+        <Card className="bg-card border border-border shadow-sm rounded-2xl relative overflow-hidden">
           <CardContent className="p-6">
-            <SectionHeader icon={MapPin} title="Location & Hours" />
+            <SectionHeader icon={MapPin} title="Location & Hours" description="Physical address and operating schedule" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <FormField control={form.control} name="address" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Address <span className="text-red-500">*</span></FormLabel>
+                  <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Address <span className="text-red-500">*</span></FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                       <Input placeholder="123 Main Street" className={`${inputCls} pl-9`} {...field} />
                     </div>
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage className="text-[11px] font-medium text-red-500" />
                 </FormItem>
               )} />
               <FormField control={form.control} name="city" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">City <span className="text-red-500">*</span></FormLabel>
+                  <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">City <span className="text-red-500">*</span></FormLabel>
                   <FormControl>
-                    <Input placeholder="New York" className={inputCls} {...field} />
+                    <Input placeholder="Colombo" className={inputCls} {...field} />
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage className="text-[11px] font-medium text-red-500" />
                 </FormItem>
               )} />
               <FormField control={form.control} name="opening_time" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Opening Time <span className="text-muted-foreground font-normal text-xs">(optional)</span></FormLabel>
+                  <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Opening Time <span className="text-muted-foreground/70 font-normal normal-case text-[11px]">(optional)</span></FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+                      <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                       <Input type="time" className={`${inputCls} pl-9`} {...field} />
                     </div>
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage className="text-[11px] font-medium text-red-500" />
                 </FormItem>
               )} />
               <FormField control={form.control} name="closing_time" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium">Closing Time <span className="text-muted-foreground font-normal text-xs">(optional)</span></FormLabel>
+                  <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Closing Time <span className="text-muted-foreground/70 font-normal normal-case text-[11px]">(optional)</span></FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
+                      <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                       <Input type="time" className={`${inputCls} pl-9`} {...field} />
                     </div>
                   </FormControl>
-                  <FormMessage className="text-xs" />
+                  <FormMessage className="text-[11px] font-medium text-red-500" />
                 </FormItem>
               )} />
             </div>
@@ -374,16 +374,16 @@ export function BranchForm({ initialData }) {
         </Card>
 
         {/* ── Manager ── */}
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl relative overflow-hidden">
+        <Card className="bg-card border border-border shadow-sm rounded-2xl relative overflow-hidden">
           <CardContent className="p-6">
-            <SectionHeader icon={User} title="Manager Selection" />
+            <SectionHeader icon={User} title="Manager Selection" description="Assign an employee responsible for this location" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="manager_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium">Branch Manager</FormLabel>
+                    <FormLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Branch Manager</FormLabel>
                     <Select value={field.value ? String(field.value) : undefined} onValueChange={field.onChange} disabled={isFetchingEmployees}>
                       <FormControl>
                         <SelectTrigger className={selectTriggerCls}>
@@ -402,7 +402,7 @@ export function BranchForm({ initialData }) {
                     <FormDescription className="text-xs">
                       Choose an employee to head this location.
                     </FormDescription>
-                    <FormMessage className="text-xs" />
+                    <FormMessage className="text-[11px] font-medium text-red-500" />
                   </FormItem>
                 )}
               />
@@ -411,15 +411,15 @@ export function BranchForm({ initialData }) {
         </Card>
 
         {/* ── Settings ── */}
-        <Card className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl relative overflow-hidden">
+        <Card className="bg-card border border-border shadow-sm rounded-2xl relative overflow-hidden">
           <CardContent className="p-6">
-            <SectionHeader icon={Settings2} title="Settings" />
+            <SectionHeader icon={Settings2} title="Settings" description="Visibility and primary branch controls" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <FormField control={form.control} name="is_active" render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 px-4 py-3 shadow-sm hover:shadow-md transition-shadow">
+                <FormItem className="flex flex-row items-center justify-between rounded-xl border border-border bg-muted/30 px-4 py-3 hover:bg-muted/50 transition-colors">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       <FormLabel className="text-sm font-medium text-foreground">Active Status</FormLabel>
                     </div>
                     <FormDescription className="text-xs text-muted-foreground">
@@ -432,10 +432,10 @@ export function BranchForm({ initialData }) {
                 </FormItem>
               )} />
               <FormField control={form.control} name="is_main_branch" render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 px-4 py-3 shadow-sm hover:shadow-md transition-shadow">
+                <FormItem className="flex flex-row items-center justify-between rounded-xl border border-border bg-muted/30 px-4 py-3 hover:bg-muted/50 transition-colors">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <Building className="h-4 w-4 text-emerald-600" />
+                      <Building className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       <FormLabel className="text-sm font-medium text-foreground">Main Branch</FormLabel>
                     </div>
                     <FormDescription className="text-xs text-muted-foreground">
@@ -453,7 +453,7 @@ export function BranchForm({ initialData }) {
 
         {/* ── Server error ── */}
         {form.formState.errors?.root?.serverError && (
-          <p className="text-sm font-medium text-red-500 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+          <p className="text-sm font-medium text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
             {form.formState.errors.root.serverError.message}
           </p>
         )}
@@ -465,14 +465,14 @@ export function BranchForm({ initialData }) {
             variant="outline"
             onClick={() => router.back()}
             disabled={isSubmitting}
-            className="h-10 px-5 font-semibold border-slate-200 dark:border-slate-700 rounded-xl shadow-sm text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+            className="h-10 px-5 font-semibold border-border bg-background rounded-xl text-sm text-foreground hover:bg-muted transition-colors"
           >
             <X className="mr-2 h-4 w-4" /> Cancel
           </Button>
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="h-10 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-lg shadow-emerald-600/20 text-sm active:scale-[0.98] transition-all"
+            className="h-10 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm text-sm active:scale-[0.98] transition-all"
           >
             {isSubmitting ? (
               <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{isEditMode ? "Saving..." : "Creating..."}</>

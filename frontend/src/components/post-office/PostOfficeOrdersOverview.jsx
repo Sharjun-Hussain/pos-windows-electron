@@ -533,16 +533,47 @@ export function PostOfficeOrdersOverview() {
   };
 
   // --- ACTIONS ---
+  // Cash already received (plus any written-off shortfall) has to be deducted
+  // from the invoice value. Prefilling the full payable amount made every
+  // repeat settlement fail with "Payment exceeds the outstanding balance".
+  const getSettlementInfo = (sale) => {
+    const payable = parseFloat(sale?.payable_amount || 0);
+    const paid = parseFloat(sale?.paid_amount || 0);
+    const writeOff = parseFloat(sale?.write_off_amount || 0);
+    const outstanding = Math.max(
+      0,
+      Math.round((payable - paid - writeOff) * 100) / 100
+    );
+    return { payable, paid, writeOff, outstanding };
+  };
+
   const handleMarkPaid = (sale) => {
-    if (sale.payment_status === "paid") return;
+    const { outstanding } = getSettlementInfo(sale);
+    if (sale.payment_status === "paid" || outstanding <= 0) return;
     setSettlingSale(sale);
-    setReceivedAmount(sale.payable_amount);
+    setReceivedAmount(outstanding.toFixed(2));
     setPaymentMethod("Cash");
     setSettleModalOpen(true);
   };
   
   const handleSettleSubmit = async () => {
     if (!settlingSale) return;
+    const { outstanding } = getSettlementInfo(settlingSale);
+    const received = parseFloat(receivedAmount);
+    if (!Number.isFinite(received) || received < 0) {
+      toast.error("Enter a valid received amount.");
+      return;
+    }
+    if (received > outstanding + 0.005) {
+      toast.error(
+        `Received amount exceeds the outstanding balance of Rs ${outstanding.toFixed(2)}.`
+      );
+      return;
+    }
+    if (received <= 0) {
+      toast.error("Received amount must be greater than zero.");
+      return;
+    }
     setSettling(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/sales/${settlingSale.id}/payments`, {
@@ -830,9 +861,16 @@ export function PostOfficeOrdersOverview() {
       id: "confirmation",
       header: "Confirmation",
       cell: ({ row }) => {
-        const isPaid = row.original.payment_status === "paid";
+        const paymentStatus = String(row.original.payment_status || "").toLowerCase();
+        const isPaid = paymentStatus === "paid";
+        const isPartial = paymentStatus === "partially_paid";
         const isCancelled = row.original.status === 'cancelled';
-        if (isPaid) return null;
+        const { outstanding } = getSettlementInfo(row.original);
+
+        // Settled orders (paid in full, or closed with a write-off) have
+        // nothing left to confirm - hide the action instead of offering a
+        // button that can only fail.
+        if (!isCancelled && (isPaid || outstanding <= 0)) return null;
         return (
           <div className="flex flex-col gap-1.5 w-[120px]">
             <Button
@@ -842,12 +880,12 @@ export function PostOfficeOrdersOverview() {
                className={
                  isCancelled
                    ? "h-7 rounded-md text-[11px] bg-muted/40 text-muted-foreground border border-border/60 cursor-not-allowed"
-                   : isPaid
-                     ? "h-7 rounded-md text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                   : isPartial
+                     ? "h-7 rounded-md text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20 border border-amber-200/60 dark:border-amber-500/20"
                      : "h-7 rounded-md text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20 border border-emerald-200/60 dark:border-emerald-500/20"
                }
             >
-               {isPaid ? "Paid" : "Mark Paid"}
+               {isPaid ? "Paid" : isPartial ? "Settle Balance" : "Mark Paid"}
             </Button>
             <Button
                disabled={isCancelled}
@@ -1000,10 +1038,26 @@ export function PostOfficeOrdersOverview() {
               </div>
             </div>
             
-            <div className="flex flex-col gap-2">
-              <Label className="text-muted-foreground text-sm">Payable Amount</Label>
-              <div className="text-lg font-bold text-foreground">
-                {formatCurrency(settlingSale?.payable_amount)}
+            <div className="grid grid-cols-3 gap-6">
+              <div className="flex flex-col gap-2">
+                <Label className="text-muted-foreground text-sm">Payable Amount</Label>
+                <div className="text-lg font-bold text-foreground">
+                  {formatCurrency(settlingSale?.payable_amount)}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label className="text-muted-foreground text-sm">Already Received</Label>
+                <div className="text-lg font-bold text-foreground">
+                  {formatCurrency(getSettlementInfo(settlingSale).paid)}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <Label className="text-muted-foreground text-sm">Outstanding</Label>
+                <div className="text-lg font-bold text-foreground">
+                  {formatCurrency(getSettlementInfo(settlingSale).outstanding)}
+                </div>
               </div>
             </div>
 

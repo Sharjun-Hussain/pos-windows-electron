@@ -93,6 +93,21 @@ if (typeof window !== 'undefined' && window.api?.openPrintPreview) {
   });
 }
 
+if (typeof window !== 'undefined' && window.api?.setThemeBackground) {
+  const syncWindowBg = () => {
+    try {
+      window.api.setThemeBackground(document.documentElement.classList.contains('dark'));
+    } catch {
+      /* ignore */
+    }
+  };
+  syncWindowBg();
+  new MutationObserver(syncWindowBg).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange>
     <SWRProvider>

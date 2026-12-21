@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, getImageUrl } from "@/lib/utils";
 
 // Helper to copy text
 const copyToClipboard = (text, label) => {
@@ -76,25 +76,6 @@ export const getProductVariantColumns = ({
       ),
       cell: ({ row }) => {
         const variant = row.original;
-        const getImageUrl = (imagePath) => {
-          if (!imagePath) return null;
-          
-          let path = imagePath;
-          try {
-            const images = JSON.parse(imagePath);
-            if (Array.isArray(images) && images.length > 0) {
-              path = images[0];
-            }
-          } catch (e) {
-            // Not a JSON array, leave path as is
-          }
-
-          if (path && (path.startsWith("http") || path.startsWith("//"))) return path;
-          
-          const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace("/api/v1", "");
-          return `${baseUrl}/${path}`;
-        };
-
         const imageUrl = getImageUrl(variant.image || variant.parent_image);
 
         return (

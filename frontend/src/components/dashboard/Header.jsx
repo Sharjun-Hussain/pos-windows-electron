@@ -54,16 +54,13 @@ export default function Header({ activeSection, onSectionChange }) {
     }
   };
 
-  // Build org logo URL — same approach as custom-sidebar.jsx
-  const getOrgLogoUrl = () => {
-    if (!business?.logo) return null;
-    if (business.logo.startsWith("http")) return business.logo;
-    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace("/api/v1", "");
-    return `${baseUrl}/${business.logo}`;
-  };
-
+  // Build org logo URL using shared desktop-safe helper
   const orgName = business?.name || "My Store";
-  const orgLogo = getOrgLogoUrl();
+  const orgLogo = getImageUrl(business?.logo);
+  const [logoError, setLogoError] = useState(false);
+  useEffect(() => {
+    setLogoError(false);
+  }, [orgLogo]);
   const orgInitials = orgName.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
 
   const handleLogout = async () => {
@@ -122,10 +119,11 @@ const [selectedBranchId, setSelectedBranchId] = useState(() => {
       <div className="px-6 h-16 flex items-center justify-between">
         {/* Left Side: Organization Branding */}
         <div className="flex items-center gap-3">
-          {orgLogo ? (
+          {orgLogo && !logoError ? (
             <img
               src={orgLogo}
               alt={orgName}
+              onError={() => setLogoError(true)}
               className="h-8 w-8 rounded-lg object-contain border border-border bg-muted"
             />
           ) : (

@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { getLowStockThreshold } from "@/lib/stock-threshold";
-import { cn } from "@/lib/utils";
+import { cn, getImageUrl } from "@/lib/utils";
 
 // --- Constants & Helpers (outside render cycle) ---
 
@@ -49,23 +49,7 @@ const getPrimaryImage = (product) => {
     imageString = product.variants[0].image;
   }
 
-  if (!imageString) return null;
-
-  let imagePath = imageString;
-  if (typeof imageString === "string" && imageString.startsWith("[")) {
-    try {
-      const images = JSON.parse(imageString);
-      if (Array.isArray(images) && images.length > 0) imagePath = images[0];
-    } catch {}
-  }
-
-  if (
-    typeof imagePath === "string" &&
-    (imagePath.startsWith("http") || imagePath.startsWith("//"))
-  )
-    return imagePath;
-
-  return `${BASE_URL}/${imagePath.replace(/^\//, "")}`;
+  return getImageUrl(imageString);
 };
 
 /**

@@ -4,9 +4,14 @@ import { Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/shims/next-auth';
 import SystemShell from '@/app/(system)/system-shell';
 
-const PageLoader = () => (
-  <div className="min-h-[60vh] w-full flex items-center justify-center">
+const PageLoader = ({ fullScreen = false }) => (
+  <div
+    className={`${
+      fullScreen ? 'min-h-screen' : 'min-h-[60vh]'
+    } w-full flex flex-col items-center justify-center gap-3 bg-background text-foreground`}
+  >
     <Loader2 className="w-7 h-7 animate-spin text-emerald-600" />
+    {fullScreen && <span className="text-[13px] font-medium text-muted-foreground">Loading CoDesk...</span>}
   </div>
 );
 
@@ -76,7 +81,7 @@ export default function App() {
 
   return (
     <HashRouter>
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<PageLoader fullScreen />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />

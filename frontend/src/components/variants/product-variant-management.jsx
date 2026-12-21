@@ -38,7 +38,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, getImageUrl } from "@/lib/utils";
 
 // Icons
 import {
@@ -61,26 +61,6 @@ import { getProductVariantColumns } from "./product-variant-column";
 import ProductSkeleton from "@/app/skeletons/products/product-listing-skeleton";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useCurrency } from "@/hooks/useCurrency";
-
-// ----------------------------------------------------------------------
-// 0. Helper: Image Resolution
-// ----------------------------------------------------------------------
-const getImageUrl = (imagePath) => {
-  if (!imagePath) return null;
-  
-  let path = imagePath;
-  try {
-    const images = JSON.parse(imagePath);
-    if (Array.isArray(images) && images.length > 0) {
-      path = images[0];
-    }
-  } catch (e) {}
-
-  if (typeof path === "string" && (path.startsWith("http") || path.startsWith("//"))) return path;
-  
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace("/api/v1", "");
-  return `${baseUrl}/${path}`;
-};
 
 // ----------------------------------------------------------------------
 // 1. Helper: Page Header

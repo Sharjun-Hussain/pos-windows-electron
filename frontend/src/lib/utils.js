@@ -28,16 +28,26 @@ export const getImageUrl = (path) => {
   let cleanPath = pathStr.replace(/\\/g, "/");
 
   // If the path contains an absolute desktop uploads folder, extract relative uploads route
-  if (cleanPath.includes("uploads/")) {
-    cleanPath = "uploads/" + cleanPath.split("uploads/")[1];
+  const uploadsIdx = cleanPath.lastIndexOf("uploads/");
+  if (uploadsIdx !== -1) {
+    cleanPath = cleanPath.slice(uploadsIdx);
   } else if (/^[a-zA-Z]:\//.test(cleanPath)) {
     cleanPath = cleanPath.replace(/^[a-zA-Z]:\//, "");
   }
 
   cleanPath = cleanPath.replace(/^\//, "");
   
-  // Clean the base URL: remove /api/v1 or /api and ensure no trailing slash
-  let base = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
+  // Clean the base URL: prefer Electron dynamic server URL (supports Client Terminal PCs)
+  let base = "";
+  if (typeof window !== "undefined" && window.api?.getServerUrl) {
+    try {
+      const serverUrl = window.api.getServerUrl();
+      if (serverUrl) base = serverUrl;
+    } catch (e) {}
+  }
+  if (!base) {
+    base = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "";
+  }
   base = base.replace(/\/api\/v1\/?$/, "").replace(/\/api\/?$/, "").replace(/\/$/, "");
   
   return `${base}/${cleanPath}`;

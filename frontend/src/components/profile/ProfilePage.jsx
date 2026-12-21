@@ -222,23 +222,29 @@ export default function ProfilePage() {
   const authHeaders = () => ({
     Authorization: `Bearer ${session?.accessToken}`,
   });
+  // /auth/sessions needs to know which session THIS tab is holding so the API
+  // can flag "This device" and keep it when revoking the others.
+  const sessionHeaders = () => ({
+    ...authHeaders(),
+    ...(session?.refreshToken
+      ? { "X-Session-Token": session.refreshToken }
+      : {}),
+  });
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
 
   useEffect(() => {
     if (!session?.accessToken) return;
     const headers = { Authorization: `Bearer ${session.accessToken}` };
+    const ownSessionHeaders = session?.refreshToken
+      ? { ...headers, "X-Session-Token": session.refreshToken }
+      : headers;
     const base = process.env.NEXT_PUBLIC_API_BASE_URL;
     (async () => {
       try {
-        const [meRes, faRes, sessRes, cfgRes, actRes] = await Promise.all([
+        const [meRes, faRes, cfgRes] = await Promise.all([
           axios.get(`${base}/auth/me`, { headers }),
           axios.get(`${base}/auth/2fa/status`, { headers }),
-          axios.get(`${base}/auth/sessions`, {
-            headers,
-            params: { t: Date.now() },
-          }),
           axios.get(`${base}/crm/settings`, { headers }),
-          axios.get(`${base}/auth/me/activity`, { headers }),
         ]);
         if (meRes.data?.status === "success") {
           const u = meRes.data.data?.user;
@@ -253,10 +259,6 @@ export default function ProfilePage() {
         }
         if (faRes.data?.status === "success")
           setTwoFA(!!faRes.data.data?.enabled);
-        if (sessRes.data?.status === "success") {
-          setTokens(sessRes.data.data?.tokens || []);
-          setActiveTokens(sessRes.data.data?.activeTokens ?? 0);
-        }
         const prefs = cfgRes.data?.data?.preferences;
         if (prefs) {
           setCrmA11y({
@@ -264,20 +266,21 @@ export default function ProfilePage() {
             reduceMotion: !!prefs.reduceMotion,
           });
         }
-        if (actRes.data?.status === "success") {
-          setActivity(actRes.data.data?.activity || []);
-        }
       } catch {
         /* sections stay empty on error */
       }
     })();
-  }, [session?.accessToken]);
+  }, [session?.accessToken, session?.refreshToken]);
 
-  const faApi = async (method, path, body) => {
+  const faApi = async (method, path, body, extraHeaders = {}) => {
     const res = await axios({
       method,
       url: `${apiBase}${path}`,
-      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      headers: {
+        ...authHeaders(),
+        ...extraHeaders,
+        "Content-Type": "application/json",
+      },
       data: body,
     });
     if (res.data?.status !== "success")
@@ -354,7 +357,7 @@ export default function ProfilePage() {
   const refreshSessions = async () => {
     try {
       const sessRes = await axios.get(`${apiBase}/auth/sessions`, {
-        headers: authHeaders(),
+        headers: sessionHeaders(),
         params: { t: Date.now() },
       });
       if (sessRes.data?.status === "success") {
@@ -382,11 +385,18 @@ export default function ProfilePage() {
 
   const revokeOthers = async () => {
     try {
-      // Optimistic: keep only the first token (current session)
-      const kept = tokens.slice(0, 1);
+      // Optimistic: keep only this device's session (mirrors the API rule —
+      // the API keeps whichever token we prove is ours).
+      const mine = tokens.filter((t) => t.is_current);
+      const kept = mine.length > 0 ? mine : tokens.slice(0, 1);
       setTokens(kept);
       setActiveTokens(kept.length);
-      const data = await faApi("post", "/auth/sessions/revoke-others");
+      const data = await faApi(
+        "post",
+        "/auth/sessions/revoke-others",
+        undefined,
+        sessionHeaders(),
+      );
       toast.success(
         data?.revoked > 0
           ? "Other sessions signed out"
@@ -620,12 +630,6 @@ export default function ProfilePage() {
       label: "Last sign-in",
       value: meInfo.last_login ? formatDate(meInfo.last_login) : "—",
       color: "blue",
-    },
-    {
-      icon: Smartphone,
-      label: "Active sessions",
-      value: `${activeTokens}`,
-      color: "violet",
     },
     {
       icon: Building2,
@@ -1517,130 +1521,6 @@ export default function ProfilePage() {
                 )}
               </Button>
             </div>
-          </SectionCard>
-
-          {/* Active Sessions */}
-          <SectionCard
-            icon={Monitor}
-            title="Active Sessions"
-            subtitle="Devices holding a valid sign-in. Revoking ends that session."
-            accent="blue"
-          >
-            {tokens.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No active sessions found.
-              </p>
-            ) : (
-              <div className="divide-y divide-border">
-                {tokens.map((t, i) => (
-                  <div
-                    key={t.id}
-                    className="py-3 flex items-center gap-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold flex items-center gap-2">
-                        {t.device || "Session"}
-                        {i === 0 && (
-                          <span className="text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/10 text-emerald-600">
-                            Latest
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {t.ip || "Unknown IP"} · Signed in{" "}
-                        {relTime(t.created_at)} · valid until{" "}
-                        {t.expires_at
-                          ? new Date(t.expires_at).toLocaleDateString(
-                              undefined,
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
-                          : "—"}
-                      </p>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-rose-500 hover:text-rose-600"
-                      onClick={() => revokeOne(t.id)}
-                    >
-                      Sign out
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="flex items-center justify-between mt-4">
-              <p className="text-xs text-muted-foreground">
-                {activeTokens} remembered{" "}
-                {activeTokens === 1 ? "device" : "devices"}.
-              </p>
-              {tokens.length > 1 && (
-                <Button variant="destructive" size="sm" onClick={revokeOthers}>
-                  Sign out others
-                </Button>
-              )}
-            </div>
-          </SectionCard>
-
-          {/* Activity */}
-          <SectionCard
-            icon={Activity}
-            title="Recent Activity"
-            subtitle="Sign-ins, password, 2FA and session changes."
-            accent="violet"
-          >
-            {activity.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No activity recorded yet.
-              </p>
-            ) : (
-              <div>
-                <div className="space-y-1 max-h-[340px] overflow-y-auto custom-scrollbar pr-1 -mr-1">
-                  {activity.map((a) => {
-                    const meta = activityMeta(a.action);
-                    const Icon = meta.icon;
-                    return (
-                      <div
-                        key={a.id}
-                        className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0 border-b border-border last:border-0"
-                      >
-                        <span
-                          className={cn(
-                            "p-1.5 rounded-lg mt-0.5 shrink-0",
-                            chipColors[meta.color],
-                          )}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-                            {activityTitle(a)}
-                            {a.status === "failure" && (
-                              <span className="text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-500/10 text-rose-600">
-                                Failed
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {a.device} · {a.ip || "Unknown IP"} ·{" "}
-                            {relTime(a.at)}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-                <p className="text-xs text-muted-foreground pt-2 border-t border-border mt-2">
-                  Showing {activity.length}{" "}
-                  {activity.length === 1 ? "event" : "events"} — scroll for
-                  more.
-                </p>
-              </div>
-            )}
           </SectionCard>
         </div>
       </div>

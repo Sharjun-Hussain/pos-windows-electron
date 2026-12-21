@@ -514,82 +514,14 @@ export function EmployeeForm({ initialData }) {
                             <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/40" />
                             <Input
                               placeholder="staff@company.com"
-                              className={cn(
-                                inputCls,
-                                "pl-10",
-                                emailVerified && "border-emerald-500 bg-emerald-500/5 text-emerald-700"
-                              )}
+                              className={cn(inputCls, "pl-10")}
                               {...field}
-                              disabled={loading || isEditMode || emailVerified || verificationRequested}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                field.onChange(val);
-                                if (emailVerified) setEmailVerified(false);
-                              }}
+                              disabled={loading || isEditMode}
                             />
                           </div>
                         </FormControl>
-                        {!isEditMode && !emailVerified && !verificationRequested && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleRequestCode}
-                            disabled={isRequesting}
-                            className="h-9 border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/5 px-4 font-bold"
-                          >
-                            {isRequesting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify"}
-                          </Button>
-                        )}
-                        {!isEditMode && verificationRequested && !emailVerified && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setVerificationRequested(false);
-                              setOtpValue("");
-                            }}
-                            className="h-9 text-red-500 hover:text-red-600 hover:bg-red-50 font-bold text-xs"
-                          >
-                            Change?
-                          </Button>
-                        )}
-                        {emailVerified && (
-                          <div className="flex items-center gap-1.5 px-3 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 rounded-xl text-[10px] font-bold">
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            VERIFIED
-                          </div>
-                        )}
                       </div>
                       <FormMessage className="text-[10px] font-bold" />
-
-                      {verificationRequested && !emailVerified && (
-                        <div className="mt-4 bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[10px] font-bold text-emerald-700 flex items-center gap-2">
-                              <KeyRound className="h-3 w-3" />
-                              ENTER OTP CODE
-                            </label>
-                          </div>
-                          <div className="flex gap-2">
-                            <Input
-                              placeholder="6-digit code"
-                              value={otpValue}
-                              onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                              className="h-9 bg-white border-emerald-500/30 focus-visible:ring-emerald-500 font-mono tracking-widest text-center text-base font-bold"
-                            />
-                            <Button
-                              type="button"
-                              onClick={handleVerifyOtp}
-                              disabled={isVerifying || otpValue.length < 6}
-                              className="h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5"
-                            >
-                              {isVerifying ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm"}
-                            </Button>
-                          </div>
-                        </div>
-                      )}
                     </FormItem>
                   )} />
 
@@ -638,11 +570,8 @@ export function EmployeeForm({ initialData }) {
             </Button>
             <Button
               type="submit"
-              disabled={loading || (!isEditMode && form.watch("email") && !emailVerified)}
-              className={cn(
-                "h-10 px-8 text-white font-bold text-sm shadow-md transition-all active:scale-95 border-none",
-                (!isEditMode && form.watch("email") && !emailVerified) ? "bg-gray-400 cursor-not-allowed" : "bg-emerald-600 hover:bg-emerald-700"
-              )}
+              disabled={loading}
+              className="h-10 px-8 text-white font-bold text-sm shadow-md transition-all active:scale-95 border-none bg-emerald-600 hover:bg-emerald-700"
             >
               {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Syncing...</>
                 : <><Save className="mr-2 h-4 w-4" />{isEditMode ? "Save Changes" : "Create Employee"}</>}

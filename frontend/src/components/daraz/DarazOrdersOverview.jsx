@@ -62,6 +62,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -155,6 +156,7 @@ export function DarazOrdersOverview() {
   const [receivedAmount, setReceivedAmount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState("Bank Transfer");
   const [settling, setSettling] = useState(false);
+  const [adjustShortfall, setAdjustShortfall] = useState(false);
 
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedSaleDetail, setSelectedSaleDetail] = useState(null);
@@ -615,16 +617,57 @@ export function DarazOrdersOverview() {
   };
 
   // --- ACTIONS ---
+  const round2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+
+  // What is still owed on an order after cash received and any write-off.
+  const getSettlementInfo = (sale) => {
+    const payable = round2(parseFloat(sale?.payable_amount || 0));
+    const paid = round2(parseFloat(sale?.paid_amount || 0));
+    const writeOff = round2(parseFloat(sale?.write_off_amount || 0));
+    const outstanding = Math.max(0, round2(payable - paid - writeOff));
+    return { payable, paid, writeOff, outstanding };
+  };
+
   const handleMarkPaid = (sale) => {
     if (sale.payment_status === "paid") return;
+    const { outstanding } = getSettlementInfo(sale);
+    if (outstanding <= 0) {
+      toast.info("This order is already settled.");
+      return;
+    }
     setSettlingSale(sale);
-    setReceivedAmount(sale.payable_amount);
+    // Prefill what is actually still owed, not the full invoice value -
+    // otherwise every repeat attempt is rejected as an overpayment.
+    setReceivedAmount(outstanding.toFixed(2));
     setPaymentMethod("Cash");
+    setAdjustShortfall(false);
     setSettleModalOpen(true);
   };
 
   const handleSettleSubmit = async () => {
     if (!settlingSale) return;
+
+    const { outstanding } = getSettlementInfo(settlingSale);
+    const received = round2(parseFloat(receivedAmount));
+
+    if (!Number.isFinite(received) || received < 0) {
+      toast.error("Enter a valid received amount.");
+      return;
+    }
+    if (received > outstanding + 0.005) {
+      toast.error(
+        `Received amount exceeds the outstanding balance of Rs ${outstanding.toFixed(2)}.`,
+      );
+      return;
+    }
+
+    // Shortfall (Daraz deducted commission / returns): only written off when
+    // the user explicitly ticks the box, and only when it closes the order.
+    const writeOff =
+      adjustShortfall && outstanding - received > 0.005
+        ? round2(outstanding - received)
+        : 0;
+
     setSettling(true);
     try {
       const res = await fetch(
@@ -636,15 +679,28 @@ export function DarazOrdersOverview() {
             Authorization: `Bearer ${session.accessToken}`,
           },
           body: JSON.stringify({
-            amount: parseFloat(receivedAmount),
+            amount: received,
             payment_method: paymentMethod,
             notes: "Settled via Daraz Orders panel",
+            write_off_amount: writeOff,
+            write_off_reason:
+              writeOff > 0 ? "Daraz settlement shortfall" : undefined,
           }),
         },
       );
       const data = await res.json();
       if (res.ok && data.status === "success") {
-        toast.success("Daraz order settled successfully!");
+        if (writeOff > 0) {
+          toast.success(
+            `Order settled. Rs ${writeOff.toFixed(2)} written off as shortfall.`,
+          );
+        } else if (round2(outstanding - received) > 0.005) {
+          toast.success(
+            `Partial payment recorded. Rs ${round2(outstanding - received).toFixed(2)} still outstanding.`,
+          );
+        } else {
+          toast.success("Daraz order settled successfully!");
+        }
         setSettleModalOpen(false);
         fetchDarazOrders(); // Reload list
       } else {
@@ -870,6 +926,7 @@ export function DarazOrdersOverview() {
         cell: ({ row }) => {
           const paid = parseFloat(row.original.paid_amount || 0);
           const payable = parseFloat(row.original.payable_amount || 0);
+          const writeOff = parseFloat(row.original.write_off_amount || 0);
           const isCancelled = row.original.status === "cancelled";
           const isDaraz = (row.original.source || "daraz") === "daraz";
           const paymentStatus = String(
@@ -906,6 +963,11 @@ export function DarazOrdersOverview() {
               <div className="text-sm font-semibold tabular-nums text-foreground">
                 {formatCurrency(paid)}
               </div>
+              {writeOff > 0 && (
+                <div className="text-xs font-medium tabular-nums mt-0.5 text-amber-600 dark:text-amber-400">
+                  Adj: -{formatCurrency(writeOff)}
+                </div>
+              )}
               {showProfit && payable > 0 && (
                 <div
                   className={`text-xs font-semibold tabular-nums mt-1 ${plClass}`}
@@ -926,12 +988,16 @@ export function DarazOrdersOverview() {
         header: () => <div className="text-center">Status</div>,
         cell: ({ row }) => {
           const isCancelled = row.original.status === "cancelled";
-          const isPaid = row.original.payment_status === "paid";
+          const paymentStatus = String(
+            row.original.payment_status || "",
+          ).toLowerCase();
           const displayValue = isCancelled
             ? "cancelled"
-            : isPaid
-              ? "cash"
-              : "pending";
+            : paymentStatus === "paid"
+              ? "paid"
+              : paymentStatus === "partially_paid"
+                ? "partial"
+                : "unpaid";
 
           return (
             <div className="flex justify-center text-xs">
@@ -986,28 +1052,44 @@ export function DarazOrdersOverview() {
         id: "confirmation",
         header: "Confirmation",
         cell: ({ row }) => {
-          const isPaid = row.original.payment_status === "paid";
-          const isCancelled = row.original.status === "cancelled";
-          if (isPaid) return null;
+          const sale = row.original;
+          const paymentStatus = String(sale.payment_status || "").toLowerCase();
+          const isPaid = paymentStatus === "paid";
+          const isPartial = paymentStatus === "partially_paid";
+          const isCancelled = sale.status === "cancelled";
+          const { outstanding } = getSettlementInfo(sale);
+
+          // Settled orders (cash in full, or closed with a write-off) have
+          // nothing left to confirm - hide the buttons instead of offering an
+          // action that can only fail.
+          if (isPaid || outstanding <= 0) return null;
+
+          const label = isPartial ? "Settle Balance" : "Mark Paid";
+
           return (
             <div className="flex flex-col gap-1.5 w-[120px]">
               <Button
                 disabled={isCancelled}
-                onClick={() => handleMarkPaid(row.original)}
+                onClick={() => handleMarkPaid(sale)}
+                title={
+                  isPartial
+                    ? `Rs ${outstanding.toFixed(2)} still outstanding`
+                    : "Record the payment for this order"
+                }
                 size="sm"
                 className={
                   isCancelled
                     ? "h-7 rounded-md text-[11px] bg-muted/40 text-muted-foreground border border-border/60 cursor-not-allowed"
-                    : isPaid
-                      ? "h-7 rounded-md text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                    : isPartial
+                      ? "h-7 rounded-md text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20 border border-amber-200/60 dark:border-amber-500/20"
                       : "h-7 rounded-md text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20 border border-emerald-200/60 dark:border-emerald-500/20"
                 }
               >
-                {isPaid ? "Paid" : "Mark Paid"}
+                {label}
               </Button>
               <Button
                 disabled={isCancelled}
-                onClick={() => handleCancelOrder(row.original.id)}
+                onClick={() => handleCancelOrder(sale.id)}
                 size="sm"
                 className={
                   isCancelled
@@ -1147,6 +1229,19 @@ export function DarazOrdersOverview() {
     [stats],
   );
 
+  const settleInfo = settlingSale
+    ? getSettlementInfo(settlingSale)
+    : { payable: 0, paid: 0, writeOff: 0, outstanding: 0 };
+  const receivedNumeric = round2(parseFloat(receivedAmount));
+  const settleShortfall =
+    settleInfo.outstanding - receivedNumeric > 0.005
+      ? round2(settleInfo.outstanding - receivedNumeric)
+      : 0;
+  const receivedInvalid =
+    !Number.isFinite(receivedNumeric) ||
+    receivedNumeric < 0 ||
+    receivedNumeric > settleInfo.outstanding + 0.005;
+
   return (
     <>
       <ResourceManagementLayout
@@ -1188,7 +1283,7 @@ export function DarazOrdersOverview() {
           <DialogHeader className="mb-2">
             <DialogTitle className="text-xl">Settle Daraz Order</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-6 py-4">
+          <div className="grid gap-5 py-4">
             <div className="flex flex-col gap-2">
               <Label className="text-muted-foreground text-sm">
                 Order Number
@@ -1198,12 +1293,30 @@ export function DarazOrdersOverview() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <Label className="text-muted-foreground text-sm">
-                Payable Amount
-              </Label>
-              <div className="text-lg font-bold text-foreground">
-                {formatCurrency(settlingSale?.payable_amount)}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                <Label className="text-muted-foreground text-[11px] uppercase tracking-wider">
+                  Payable
+                </Label>
+                <div className="text-base font-bold text-foreground mt-1">
+                  {formatCurrency(settleInfo.payable)}
+                </div>
+              </div>
+              <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
+                <Label className="text-muted-foreground text-[11px] uppercase tracking-wider">
+                  Received
+                </Label>
+                <div className="text-base font-bold text-foreground mt-1">
+                  {formatCurrency(settleInfo.paid)}
+                </div>
+              </div>
+              <div className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-3">
+                <Label className="text-orange-600 dark:text-orange-400 text-[11px] uppercase tracking-wider">
+                  Outstanding
+                </Label>
+                <div className="text-base font-bold text-orange-600 dark:text-orange-400 mt-1">
+                  {formatCurrency(settleInfo.outstanding)}
+                </div>
               </div>
             </div>
 
@@ -1218,10 +1331,18 @@ export function DarazOrdersOverview() {
                 <Input
                   id="receivedAmount"
                   type="number"
+                  min="0"
+                  step="0.01"
                   value={receivedAmount}
                   onChange={(e) => setReceivedAmount(e.target.value)}
                   className="h-11 text-base font-semibold"
                 />
+                {receivedInvalid && (
+                  <p className="text-xs text-red-500">
+                    Must be between 0 and{" "}
+                    {formatCurrency(settleInfo.outstanding)}.
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-2">
@@ -1238,6 +1359,38 @@ export function DarazOrdersOverview() {
                 </Select>
               </div>
             </div>
+
+            {settleShortfall > 0 && (
+              <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+                <Checkbox
+                  id="adjustShortfall"
+                  checked={adjustShortfall}
+                  onCheckedChange={setAdjustShortfall}
+                  className="mt-0.5"
+                />
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="adjustShortfall"
+                    className="text-sm font-medium leading-none cursor-pointer"
+                  >
+                    Write off Rs {settleShortfall.toFixed(2)} shortfall & close
+                    order
+                  </label>
+                  <p className="text-xs text-muted-foreground">
+                    Use this when Daraz paid less than the order value
+                    (commission / returns deducted). The difference is booked as
+                    an adjustment, and the order is marked Paid.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {settleShortfall > 0 && !adjustShortfall && (
+              <p className="text-xs text-muted-foreground">
+                Leave the box unchecked to record a partial payment - Rs{" "}
+                {settleShortfall.toFixed(2)} will stay outstanding.
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSettleModalOpen(false)}>
@@ -1245,10 +1398,19 @@ export function DarazOrdersOverview() {
             </Button>
             <Button
               onClick={handleSettleSubmit}
-              disabled={settling}
+              disabled={
+                settling ||
+                receivedInvalid ||
+                settleInfo.outstanding <= 0 ||
+                (receivedNumeric <= 0 && !adjustShortfall)
+              }
               className="bg-orange-600 hover:bg-orange-700 text-white"
             >
-              {settling ? "Processing..." : "Settle Order"}
+              {settling
+                ? "Processing..."
+                : adjustShortfall && settleShortfall > 0
+                  ? "Settle & Write Off"
+                  : "Settle Order"}
             </Button>
           </DialogFooter>
         </DialogContent>

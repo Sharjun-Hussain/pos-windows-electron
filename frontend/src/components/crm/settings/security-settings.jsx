@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { Fingerprint, KeyRound, Monitor } from "lucide-react";
+import { Fingerprint, KeyRound, Monitor, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -45,6 +45,17 @@ export default function SecuritySettings() {
     [session?.accessToken],
   );
   const authed = authStatus === "authenticated" && !!session?.accessToken;
+  // Only the session endpoints get the caller's own refresh token — it lets
+  // the API flag "This device" and keep it on "Sign out others".
+  const sessionApi = useMemo(
+    () => ({
+      ...api,
+      ...(session?.refreshToken
+        ? { "X-Session-Token": session.refreshToken }
+        : {}),
+    }),
+    [api, session?.refreshToken],
+  );
 
   const [loading, setLoading] = useState(true);
   const [twoFA, setTwoFA] = useState(false);
@@ -74,7 +85,7 @@ export default function SecuritySettings() {
         fetch(`${API}/auth/2fa/status`, { headers: api }),
         fetch(`${API}/crm/settings`, { headers: api }),
         fetch(`${API}/auth/sso-status`, { headers: api }),
-        fetch(`${API}/auth/sessions?t=${Date.now()}`, { headers: api }),
+        fetch(`${API}/auth/sessions?t=${Date.now()}`, { headers: sessionApi }),
         fetch(`${API}/auth/auth-policy`, { headers: api }),
       ]);
       const [fa, cfg, ssoData, sess, pol] = await Promise.all([
@@ -102,7 +113,7 @@ export default function SecuritySettings() {
     } finally {
       setLoading(false);
     }
-  }, [api, authed]);
+  }, [api, sessionApi, authed]);
 
   useEffect(() => {
     load();
@@ -236,7 +247,7 @@ export default function SecuritySettings() {
     try {
       const res = await fetch(`${API}/auth/sessions/revoke-others`, {
         method: "POST",
-        headers: api,
+        headers: sessionApi,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.status !== "success")
@@ -565,7 +576,7 @@ export default function SecuritySettings() {
         title="Active sessions"
         desc="Devices holding a valid sign-in. Revoking ends that session."
         action={
-          tokens.length > 1 ? (
+          tokens.length > 1 && tokens.some((t) => !t.is_current) ? (
             <Btn
               variant="danger"
               className="!px-3 !py-1.5"
@@ -582,12 +593,12 @@ export default function SecuritySettings() {
               No active sessions found.
             </p>
           )}
-          {tokens.map((t, i) => (
+          {tokens.map((t) => (
             <div key={t.id} className="px-4 py-3.5 flex items-center gap-3">
               <span
                 className={cn(
                   "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
-                  i === 0
+                  t.is_current
                     ? "bg-emerald-100 dark:bg-emerald-500/10 text-emerald-600"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-400",
                 )}
@@ -597,15 +608,16 @@ export default function SecuritySettings() {
               <div className="flex-1 min-w-0">
                 <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   {t.device || "Session"}
-                  {i === 0 && (
+                  {t.is_current && (
                     <span className="text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/10 text-emerald-600">
-                      Latest
+                      This device
                     </span>
                   )}
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  {t.ip || "Unknown IP"} · Signed in {relTime(t.created_at)} ·
-                  valid until{" "}
+                  {t.ip || "Unknown IP"} · Signed in{" "}
+                  {relTime(t.signed_in_at || t.created_at)} · last active{" "}
+                  {relTime(t.last_used_at || t.created_at)} · valid until{" "}
                   {t.expires_at
                     ? new Date(t.expires_at).toLocaleDateString(undefined, {
                         month: "short",
@@ -615,14 +627,17 @@ export default function SecuritySettings() {
                     : "—"}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => revokeOne(t.id)}
-                aria-label="Sign out session"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              {/* Current session: leave via the normal Sign out, not this list. */}
+              {!t.is_current && (
+                <button
+                  type="button"
+                  onClick={() => revokeOne(t.id)}
+                  aria-label="Sign out session"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
           ))}
         </div>

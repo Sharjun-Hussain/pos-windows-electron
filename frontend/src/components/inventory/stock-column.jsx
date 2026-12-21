@@ -4,7 +4,7 @@ import { Package, Warehouse, AlertCircle, SlidersHorizontal, MoreHorizontal, Arr
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { cn } from "@/lib/utils";
+import { cn, getImageUrl } from "@/lib/utils";
 import { getLowStockThreshold } from "@/lib/stock-threshold";
 import {
   DropdownMenu,
@@ -65,26 +65,6 @@ const DataTableColumnHeader = ({
     </div>
   );
 };
-
-function getImageUrl(imageField) {
-  if (!imageField) return null;
-  
-  let path = imageField;
-  try {
-    const images = typeof imageField === 'string' && imageField.startsWith('[') ? JSON.parse(imageField) : imageField;
-    if (Array.isArray(images) && images.length > 0) {
-      path = images[0];
-    }
-  } catch (e) {}
-
-  if (typeof path === "string" && (path.startsWith("http") || path.startsWith("//"))) return path;
-  
-  if (typeof path === "string" && path.length > 0) {
-    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace("/api/v1", "");
-    return `${baseUrl}/${encodeURI(path.replace(/\\/g, "/"))}`;
-  }
-  return null;
-}
 
 export const getStockColumns = ({ onAdjust, onViewBatches, hasEditPermission, globalThreshold }) => [
   {

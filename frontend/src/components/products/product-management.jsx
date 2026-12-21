@@ -1374,18 +1374,7 @@ const ProductGridCard = ({
     }
   }
 
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api/v1";
-  const baseUrl = apiBaseUrl.replace(/\/api\/v[0-9]+/, "");
-
-  const cleanPath = imagePath
-    ? imagePath.replace(/^['"[\]]+|['"[\]]+$/g, "").trim()
-    : null;
-  const imageUrl = cleanPath
-    ? cleanPath.startsWith("http") || cleanPath.startsWith("//")
-      ? cleanPath
-      : `${baseUrl}/${cleanPath}`
-    : null;
+  const imageUrl = getImageUrl(imagePath);
   const initials = getInitials(product.name);
 
   // --- Industrial scan info: price range + total stock across variants ---

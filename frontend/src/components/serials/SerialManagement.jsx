@@ -26,7 +26,7 @@ import { PageHeader } from "@/components/general/page-header";
 import RegisterExistingStockDialog from "@/components/serials/RegisterExistingStockDialog";
 import SaleDetailSheet from "@/components/pos/SaleDetailSheet";
 import { CustomerLedgerSheet } from "@/components/customers/CustomerLedgerSheet";
-import { cn } from "@/lib/utils";
+import { cn, getImageUrl } from "@/lib/utils";
 
 const BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/api\/v[0-9]+/, "");
 
@@ -36,22 +36,6 @@ const getInitials = (name) => {
     return words.length > 1
         ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
         : name.substring(0, 2).toUpperCase();
-};
-
-const getImageUrl = (imageString) => {
-    if (!imageString) return null;
-    let path = imageString;
-    if (typeof imageString === "string" && imageString.startsWith("[")) {
-        try {
-            const images = JSON.parse(imageString);
-            if (Array.isArray(images) && images.length > 0) path = images[0];
-        } catch {
-            /* keep raw value */
-        }
-    }
-    if (typeof path !== "string" || !path) return null;
-    if (path.startsWith("http") || path.startsWith("//")) return path;
-    return `${BASE_URL}/${path.replace(/^\//, "")}`;
 };
 
 const STATUS_BADGE = {
