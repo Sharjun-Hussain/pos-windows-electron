@@ -51,7 +51,7 @@ export function TextLkManagement() {
       <div className="px-6 py-6 border-b border-border bg-card">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 max-w-[1600px] mx-auto w-full">
           <div className="flex items-center gap-4">
-            <div className="p-3 rounded-2xl bg-indigo-600 shadow-lg shadow-indigo-500/20 dark:shadow-indigo-500/5">
+            <div className="p-3 rounded-2xl bg-emerald-600 shadow-lg shadow-emerald-500/20 dark:shadow-emerald-500/5">
               <Zap className="w-6 h-6 text-white" />
             </div>
             <div>
@@ -68,27 +68,27 @@ export function TextLkManagement() {
       <div className="flex-1 p-6 max-w-[1600px] mx-auto w-full">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
           <TabsList className="bg-card border border-border p-1 rounded-xl shadow-xs h-12 flex flex-wrap max-w-fit">
-            <TabsTrigger value="dashboard" className="rounded-lg data-[state=active]:bg-indigo-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
+            <TabsTrigger value="dashboard" className="rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
               <LayoutDashboard className="h-4 w-4" />
               Dashboard
             </TabsTrigger>
-            <TabsTrigger value="contacts" className="rounded-lg data-[state=active]:bg-indigo-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
+            <TabsTrigger value="contacts" className="rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
               <Users className="h-4 w-4" />
               Contact Groups
             </TabsTrigger>
-            <TabsTrigger value="templates" className="rounded-lg data-[state=active]:bg-indigo-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
+            <TabsTrigger value="templates" className="rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
               <FileText className="h-4 w-4" />
               Templates
             </TabsTrigger>
-            <TabsTrigger value="messages" className="rounded-lg data-[state=active]:bg-indigo-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
+            <TabsTrigger value="messages" className="rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
               <MessageSquare className="h-4 w-4" />
               Direct SMS
             </TabsTrigger>
-            <TabsTrigger value="campaigns" className="rounded-lg data-[state=active]:bg-indigo-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
+            <TabsTrigger value="campaigns" className="rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
               <Zap className="h-4 w-4" />
               Campaigns
             </TabsTrigger>
-            <TabsTrigger value="settings" className="rounded-lg data-[state=active]:bg-indigo-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
+            <TabsTrigger value="settings" className="rounded-lg data-[state=active]:bg-emerald-600 data-[state=active]:text-white dark:data-[state=active]:text-white px-5 font-bold text-xs gap-2 transition-all cursor-pointer">
               <Settings className="h-4 w-4" />
               API Settings
             </TabsTrigger>

@@ -58,7 +58,7 @@ export const workspaces = [
     name: "CRM",
     description: "Leads, pipelines and customer follow-up.",
     icon: "users",
-    launchUrl: "/crm/welcome",
+    launchUrl: "/crm",
     active: true,
     enabled: true,
   },

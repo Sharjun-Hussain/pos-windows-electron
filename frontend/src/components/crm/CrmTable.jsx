@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import {
   ArrowDown,
@@ -15,7 +15,6 @@ import {
   List,
   ListChecks,
   ListTodo,
-  Loader2,
   MoveLeft,
   MoveRight,
   Pencil,
@@ -23,12 +22,14 @@ import {
   Plus,
   Sheet,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
- * OwnerBadge - Zoho Bigin style green owner pill badge
+ * OwnerBadge - ERP styled compact owner pill
  */
 export function CrmOwnerBadge({ name, avatarText }) {
   if (!name) return <span className="text-slate-400 font-normal">—</span>;
@@ -42,8 +43,8 @@ export function CrmOwnerBadge({ name, avatarText }) {
       .toUpperCase() ||
     "U";
   return (
-    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-[12px] font-medium">
-      <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold flex items-center justify-center shrink-0">
+    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#222428] border border-slate-200/80 dark:border-[#2e3035] text-slate-700 dark:text-slate-200 text-[12px] font-normal">
+      <span className="w-4 h-4 rounded-full bg-[#248259] text-white text-[9px] font-semibold flex items-center justify-center shrink-0">
         {initials}
       </span>
       <span className="truncate max-w-[120px]">{name}</span>
@@ -52,20 +53,44 @@ export function CrmOwnerBadge({ name, avatarText }) {
 }
 
 /**
- * Custom Checkbox matching Zoho Bigin aesthetic
+ * Animated ERP Checkbox with checked/indeterminate micro-transition
  */
-function TableCheckBox({ checked, onChange, label, disabled }) {
+function TableCheckBox({
+  checked,
+  indeterminate = false,
+  onChange,
+  label,
+  disabled,
+}) {
   return (
-    <label className="inline-flex items-center justify-center cursor-pointer p-0.5 select-none">
-      <input
-        type="checkbox"
-        checked={!!checked}
-        onChange={(e) => onChange?.(e.target.checked)}
-        disabled={disabled}
-        aria-label={label || "Select row"}
-        className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 accent-emerald-600 focus:ring-emerald-500 cursor-pointer transition-colors"
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={indeterminate ? "mixed" : !!checked}
+      aria-label={label || "Select row"}
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation();
+        onChange?.(!checked);
+      }}
+      className={cn(
+        "inline-flex items-center justify-center w-4 h-4 rounded-[4px] border transition-all duration-150 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-90",
+        checked || indeterminate
+          ? "bg-[#248259] border-[#248259] text-white shadow-2xs"
+          : "bg-white dark:bg-[#1a1b1e] border-slate-300 dark:border-slate-600 hover:border-[#248259]",
+      )}
+    >
+      <Check
+        className={cn(
+          "w-3 h-3 stroke-[3] transition-transform duration-150 ease-out",
+          checked ? "scale-100 opacity-100" : "scale-50 opacity-0",
+          indeterminate && "hidden",
+        )}
       />
-    </label>
+      {indeterminate && (
+        <span className="w-2 h-[2px] rounded-full bg-white transition-transform duration-150 scale-100" />
+      )}
+    </button>
   );
 }
 
@@ -126,6 +151,9 @@ export default function CrmTable({
   onFilterColumn,
   onRenameColumn,
   onBulkUpdate,
+  bulkActions,
+  showBulkBar = true,
+  onClearSelection,
   resizable = true,
   className,
 }) {
@@ -290,6 +318,11 @@ export default function CrmTable({
     return data.every((row) => selectedIds.includes(row[keyField]));
   }, [data, selectedIds, keyField]);
 
+  const someSelected = useMemo(() => {
+    if (!data.length || allSelected) return false;
+    return data.some((row) => selectedIds.includes(row[keyField]));
+  }, [data, selectedIds, keyField, allSelected]);
+
   useEffect(() => {
     if (!menu && !preview) return;
     const close = (e) => {
@@ -388,9 +421,11 @@ export default function CrmTable({
 
   const isSheet = view === "sheet";
   const padY = isSheet ? "py-1.5" : "py-2.5";
-  const padX = isSheet ? "px-3" : "px-4";
-  const bodyText = isSheet ? "text-[12.5px]" : "text-[13px]";
-  const headText = isSheet ? "text-[12px]" : "text-[12.5px]";
+  const padX = isSheet ? "px-3" : "px-3.5";
+  const bodyText = isSheet
+    ? "text-[12px] font-normal"
+    : "text-[12.5px] font-normal";
+  const headText = "text-[11px] font-medium uppercase tracking-wide";
 
   const colCount =
     visibleColumns.length +
@@ -498,17 +533,18 @@ export default function CrmTable({
         )}
       >
         {/* Table Header */}
-        <thead className="sticky top-0 bg-white dark:bg-[#0f0f11] z-10 border-b border-slate-200 dark:border-slate-800 shadow-2xs">
+        <thead className="sticky top-0 bg-[#fafafa] dark:bg-[#17181b] z-10 border-b border-slate-200 dark:border-[#2a2c32]">
           <tr>
             {selectable && (
               <th
                 className={cn(
-                  "py-2.5 px-3.5 w-10 text-center border-r border-slate-200 dark:border-slate-800",
-                  isSheet && "py-2",
+                  "px-3 w-10 text-center border-r border-slate-200/70 dark:border-[#23252a]",
+                  isSheet ? "py-1.5" : "py-2",
                 )}
               >
                 <TableCheckBox
                   checked={allSelected}
+                  indeterminate={someSelected}
                   onChange={() => onSelectAll?.(!allSelected)}
                   label="Select all rows"
                 />
@@ -527,10 +563,10 @@ export default function CrmTable({
                     ...(col.maxWidth ? { maxWidth: col.maxWidth } : {}),
                   }}
                   className={cn(
-                    "relative border-r border-slate-200 dark:border-slate-800 whitespace-nowrap group/th overflow-hidden",
+                    "relative border-r border-slate-200/70 dark:border-[#23252a] whitespace-nowrap group/th overflow-hidden",
                     headText,
-                    isSheet ? "py-2 px-3" : "py-2.5 px-4",
-                    "font-semibold text-slate-700 dark:text-slate-300",
+                    isSheet ? "py-1.5 px-3" : "py-2 px-3.5",
+                    "text-slate-500 dark:text-slate-400",
                     col.align === "right" && "text-right",
                     col.align === "center" && "text-center",
                     col.className,
@@ -545,7 +581,7 @@ export default function CrmTable({
                         className={cn(
                           "inline-flex items-center gap-1.5 min-w-0 hover:text-slate-900 dark:hover:text-white transition-colors",
                           isSorted &&
-                            "text-emerald-700 dark:text-emerald-400 font-bold",
+                            "text-[#248259] dark:text-emerald-400 font-semibold",
                         )}
                       >
                         <span className="truncate">{col.label}</span>
@@ -685,21 +721,28 @@ export default function CrmTable({
         </thead>
 
         {/* Table Body */}
-        <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+        <tbody className="divide-y divide-slate-200/75 dark:divide-[#23252a]">
           {loading ? (
-            <tr>
-              <td
-                colSpan={colCount}
-                className="py-16 text-center text-slate-500 dark:text-slate-400"
+            ["sk-1", "sk-2", "sk-3", "sk-4", "sk-5", "sk-6"].map((sk) => (
+              <tr
+                key={sk}
+                className="border-b border-slate-200/60 dark:border-[#23252a]"
               >
-                <div className="flex flex-col items-center justify-center space-y-2">
-                  <Loader2 className="w-6 h-6 text-emerald-600 animate-spin" />
-                  <span className="text-[13px] font-medium">
-                    Loading records…
-                  </span>
-                </div>
-              </td>
-            </tr>
+                {Array.from({ length: colCount }).map((_, ci) => (
+                  <td
+                    // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton cell placeholders
+                    key={`${sk}-${ci}`}
+                    className={cn(
+                      "border-r last:border-r-0 border-slate-200/60 dark:border-[#23252a]",
+                      padY,
+                      padX,
+                    )}
+                  >
+                    <Skeleton className="h-4 w-full max-w-[180px]" />
+                  </td>
+                ))}
+              </tr>
+            ))
           ) : data.length === 0 ? (
             <tr>
               <td
@@ -724,16 +767,17 @@ export default function CrmTable({
                   key={rowId || rowIdx}
                   onClick={() => onRowClick?.(row)}
                   className={cn(
-                    "group hover:bg-emerald-50/40 dark:hover:bg-slate-800/50 transition-colors cursor-pointer",
-                    isSelected && "bg-emerald-50/70 dark:bg-emerald-500/10",
+                    "group hover:bg-slate-50/80 dark:hover:bg-[#1a1b1e] transition-all duration-150 ease-out cursor-pointer",
+                    isSelected &&
+                      "bg-emerald-50/60 dark:bg-emerald-500/[0.08] shadow-[inset_2px_0_0_#248259]",
                   )}
                 >
                   {selectable && (
                     <td
                       className={cn(
-                        "text-center border-r border-slate-200 dark:border-slate-800",
+                        "text-center border-r border-slate-200/70 dark:border-[#23252a] transition-[padding] duration-150 ease-out",
                         padY,
-                        "px-3.5",
+                        "px-3",
                       )}
                       onClick={(e) => e.stopPropagation()}
                     >
@@ -786,18 +830,18 @@ export default function CrmTable({
                           isPrimary ? () => hidePreviewSoon() : undefined
                         }
                         className={cn(
-                          "border-r border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 whitespace-nowrap relative overflow-hidden",
+                          "border-r border-slate-200/70 dark:border-[#23252a] text-slate-700 dark:text-slate-300 whitespace-nowrap relative overflow-hidden transition-[padding,background-color] duration-150 ease-out",
                           col.maxWidth && "truncate",
                           col.copyable && "pr-8",
                           padY,
                           padX,
                           bodyText,
                           idx === 0 &&
-                            "font-semibold text-slate-900 dark:text-white",
+                            "font-medium text-slate-900 dark:text-slate-100",
                           col.align === "right" && "text-right",
                           col.align === "center" && "text-center",
                           col.cellClassName,
-                          isFocused && "shadow-[inset_0_0_0_2px_#10b981]",
+                          isFocused && "shadow-[inset_0_0_0_1.5px_#248259]",
                         )}
                       >
                         {isEditing ? (
@@ -930,7 +974,7 @@ export default function CrmTable({
         <div
           ref={menuRef}
           style={{ left: menu.left, top: menu.top }}
-          className="fixed z-[100] w-[232px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1a1b1e] shadow-2xl py-1.5 animate-in fade-in zoom-in-95 duration-150"
+          className="fixed z-[100] w-[232px] rounded-xl border border-slate-200 dark:border-[#2e3035] bg-white dark:bg-[#1a1b1e] shadow-2xl py-1.5 origin-top-left animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 ease-out"
         >
           {menu.id.startsWith("col:") &&
             menuItemsFor(
@@ -957,7 +1001,7 @@ export default function CrmTable({
                   type="button"
                   disabled={item.disabled}
                   onClick={item.run}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-40 disabled:pointer-events-none text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors disabled:opacity-40 disabled:pointer-events-none text-left"
                 >
                   <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
                   {item.label}
@@ -1001,7 +1045,7 @@ export default function CrmTable({
                     onQuickCreate?.(item.type, row);
                     setMenu(null);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-[12.5px] font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left"
                 >
                   <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
                   {item.label}
@@ -1052,9 +1096,79 @@ export default function CrmTable({
             if (previewTimer.current) clearTimeout(previewTimer.current);
           }}
           onMouseLeave={() => setPreview(null)}
-          className="fixed z-[100] w-[300px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1a1b1e] shadow-2xl p-4 animate-in fade-in zoom-in-95 duration-150"
+          className="fixed z-[100] w-[300px] rounded-xl border border-slate-200 dark:border-[#2e3035] bg-white dark:bg-[#1a1b1e] shadow-2xl p-4 animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 ease-out"
         >
           {renderPreview(preview.row)}
+        </div>
+      )}
+
+      {/* Animated Bulk-Select Floating Action Bar */}
+      {selectable && showBulkBar && (
+        <div
+          aria-hidden={selectedIds.length === 0}
+          className={cn(
+            "fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] flex items-center gap-3 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-[#2e3035] bg-white dark:bg-[#1a1b1e] shadow-[0_14px_38px_-10px_rgba(0,0,0,0.28)] transition-all duration-200 ease-out",
+            selectedIds.length > 0
+              ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
+              : "opacity-0 translate-y-4 scale-95 pointer-events-none",
+          )}
+        >
+          <div className="flex items-center gap-2 pr-3 border-r border-slate-200 dark:border-[#2e3035]">
+            <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#248259] text-white text-[11px] font-semibold tabular-nums transition-transform duration-150">
+              {selectedIds.length}
+            </span>
+            <span className="text-[12.5px] font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
+              selected
+            </span>
+          </div>
+
+          {!allSelected && data.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onSelectAll?.(true)}
+              className="text-[12px] font-medium text-[#248259] dark:text-emerald-400 hover:underline whitespace-nowrap"
+            >
+              Select all ({data.length})
+            </button>
+          )}
+
+          {Array.isArray(bulkActions) && bulkActions.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              {bulkActions.map((act) => {
+                const Icon = act.icon;
+                return (
+                  <button
+                    key={act.label}
+                    type="button"
+                    disabled={act.disabled}
+                    onClick={() => act.onClick?.(selectedIds)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-medium transition-colors whitespace-nowrap disabled:opacity-40",
+                      act.danger
+                        ? "text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 border border-rose-200/70 dark:border-rose-500/20"
+                        : "text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#222428] hover:bg-slate-200 dark:hover:bg-[#2b2d33] border border-slate-200/80 dark:border-[#2e3035]",
+                    )}
+                  >
+                    {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
+                    {act.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              if (onClearSelection) onClearSelection();
+              else onSelectAll?.(false);
+            }}
+            aria-label="Clear selection"
+            title="Clear selection"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#222428] transition-colors ml-0.5"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
     </div>

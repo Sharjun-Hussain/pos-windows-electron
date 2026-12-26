@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
-import Link from "next/link";
+import { SuiteLink } from "@/components/navigation/SuiteLink";
 import { toast } from "sonner";
 import { 
   Globe, 
@@ -144,7 +144,7 @@ export default function PreferenceSettings() {
   if (loading) {
     return (
       <div className="w-full py-16 flex flex-col items-center justify-center space-y-3 text-slate-400">
-        <RefreshCw className="w-6 h-6 animate-spin text-indigo-500" />
+        <RefreshCw className="w-6 h-6 animate-spin text-emerald-500" />
         <span className="text-[13px] font-medium">Loading workspace preferences…</span>
       </div>
     );
@@ -156,7 +156,7 @@ export default function PreferenceSettings() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">
         <div>
           <h2 className="text-[20px] font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <SlidersHorizontal className="w-5 h-5 text-indigo-500" />
+            <SlidersHorizontal className="w-5 h-5 text-emerald-500" />
             CRM Workspace Preferences
           </h2>
           <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -185,7 +185,7 @@ export default function PreferenceSettings() {
             <span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">
               Base Currency
             </span>
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               <Coins className="w-4 h-4" />
             </div>
           </div>
@@ -193,7 +193,7 @@ export default function PreferenceSettings() {
             <span className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">
               {currentCurrency.code}
             </span>
-            <span className="text-[12px] font-semibold text-indigo-500">
+            <span className="text-[12px] font-semibold text-emerald-500">
               ({currentCurrency.symbol})
             </span>
           </div>
@@ -271,7 +271,7 @@ export default function PreferenceSettings() {
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-4">
               <div>
                 <h3 className="text-[16px] font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-indigo-500" />
+                  <Globe className="w-4 h-4 text-emerald-500" />
                   Workspace Regional & Financial Defaults
                 </h3>
                 <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -284,7 +284,7 @@ export default function PreferenceSettings() {
             <div className="space-y-2">
               <label className="text-[13px] font-semibold text-slate-800 dark:text-slate-200 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Coins className="w-3.5 h-3.5 text-indigo-500" />
+                  <Coins className="w-3.5 h-3.5 text-emerald-500" />
                   Default Currency
                 </span>
                 <span className="text-[11px] font-normal text-slate-400">
@@ -404,7 +404,7 @@ export default function PreferenceSettings() {
             <div className="mt-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
                   Live Formatting Preview
                 </span>
                 <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
@@ -474,9 +474,9 @@ export default function PreferenceSettings() {
           </div>
 
           {/* Personal Settings Card */}
-          <div className="bg-gradient-to-br from-indigo-500/5 via-purple-500/5 to-slate-50/50 dark:from-indigo-500/10 dark:via-purple-500/10 dark:to-slate-900/50 border border-indigo-500/20 dark:border-indigo-500/30 rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="bg-gradient-to-br from-emerald-500/5 via-purple-500/5 to-slate-50/50 dark:from-emerald-500/10 dark:via-purple-500/10 dark:to-slate-900/50 border border-emerald-500/20 dark:border-emerald-500/30 rounded-2xl p-6 shadow-xs space-y-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-indigo-500 text-white shadow-md shadow-indigo-500/20">
+              <div className="p-2.5 rounded-xl bg-emerald-500 text-white shadow-md shadow-emerald-500/20">
                 <User className="w-5 h-5" />
               </div>
               <div>
@@ -493,12 +493,12 @@ export default function PreferenceSettings() {
               Looking to customize your personal avatar, notification preferences, dark mode theme toggle, or password credentials? Manage your user account on your personal profile page.
             </p>
 
-            <Link href="/profile" className="block">
+            <SuiteLink href="/profile" suite="erp" className="block">
               <button className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-[13px] font-semibold transition-all shadow-sm">
                 <span>Go to Personal Profile</span>
                 <ExternalLink className="w-4 h-4" />
               </button>
-            </Link>
+            </SuiteLink>
           </div>
         </div>
       </div>
@@ -506,7 +506,7 @@ export default function PreferenceSettings() {
       {/* Floating Save Status Toast Indicator */}
       {saving && (
         <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[12px] font-semibold shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-3 duration-200">
-          <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-400 dark:text-indigo-600" />
+          <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-400 dark:text-emerald-600" />
           <span>Saving workspace preferences…</span>
         </div>
       )}

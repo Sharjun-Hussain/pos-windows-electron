@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -452,7 +452,7 @@ export default function DealSettings() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Pipelines", value: pipelines.length, sub: defaultPipe ? `Default: ${defaultPipe.name}` : "No default set", subCls: "text-emerald-600 dark:text-emerald-400 font-semibold", icon: KanbanSquare, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
-          { label: "Active Stages", value: stages.length, sub: `In ${activePipe?.name || "Pipeline"}`, subCls: "text-slate-500 dark:text-slate-400 font-semibold", icon: Layers, iconCls: "bg-indigo-500/10 border-indigo-500/20 text-indigo-600" },
+          { label: "Active Stages", value: stages.length, sub: `In ${activePipe?.name || "Pipeline"}`, subCls: "text-slate-500 dark:text-slate-400 font-semibold", icon: Layers, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
           { label: "Custom Fields", value: customFieldCount, sub: `${fields.length} total`, subCls: "text-slate-500 dark:text-slate-400 font-medium", icon: SlidersHorizontal, iconCls: "bg-purple-500/10 border-purple-500/20 text-purple-600" },
           { label: "Outcome Reasons", value: won.length + lost.length, sub: `${won.length} Won · ${lost.length} Lost`, subCls: "text-slate-500 dark:text-slate-400 font-semibold", icon: Tag, iconCls: "bg-amber-500/10 border-amber-500/20 text-amber-600" },
         ].map((card, idx) => (

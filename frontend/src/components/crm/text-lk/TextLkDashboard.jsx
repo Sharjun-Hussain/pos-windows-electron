@@ -20,10 +20,10 @@ import { Badge } from "@/components/ui/badge";
 
 const COLOR_MAP = {
   indigo: {
-    bg: "bg-indigo-50 dark:bg-indigo-500/10",
-    text: "text-indigo-600 dark:text-indigo-400",
-    border: "border-indigo-100 dark:border-indigo-500/20",
-    hover: "hover:border-indigo-200 dark:hover:border-indigo-500/40"
+    bg: "bg-emerald-50 dark:bg-emerald-500/10",
+    text: "text-emerald-600 dark:text-emerald-400",
+    border: "border-emerald-100 dark:border-emerald-500/20",
+    hover: "hover:border-emerald-200 dark:hover:border-emerald-500/40"
   },
   emerald: {
     bg: "bg-emerald-50 dark:bg-emerald-500/10",

@@ -1,6 +1,7 @@
 "use client";
 import {
   ArrowLeft,
+  BarChart3,
   Binoculars,
   BookOpen,
   Bot,
@@ -15,9 +16,7 @@ import {
   FileSignature,
   GitMerge,
   History,
-  Home,
   Inbox,
-  Layers,
   LayoutDashboard,
   LayoutList,
   Linkedin,
@@ -29,7 +28,6 @@ import {
   Moon,
   MoreHorizontal,
   Package,
-  PlayCircle,
   Plus,
   Radio,
   Settings,
@@ -41,7 +39,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { handleAppLogout } from "@/lib/authUtils";
 import { useTheme } from "next-themes";
 import React, { useEffect, useState } from "react";
@@ -56,10 +54,18 @@ const TEMP_HIDE_CRM_MODULES = true;
 
 const crmModules = {
   crm: [
-    { name: "Setup Guide", path: "/crm/setup-guide", icon: BookOpen },
-    { name: "Activities", path: "/crm/activities", icon: CalendarCheck },
-    { name: "Insights", path: "/crm/insights", icon: PlayCircle },
-    { name: "Sales Inbox", path: "/crm/inbox", icon: Mail },
+    {
+      name: "Dashboards",
+      path: "/crm/dashboards/overview",
+      icon: LayoutDashboard,
+      subItems: [
+        { name: "Overview", path: "/crm/dashboards/overview" },
+        { name: "Leads", path: "/crm/dashboards/leads" },
+        { name: "Tasks", path: "/crm/dashboards/tasks" },
+      ],
+    },
+    { name: "Insights", path: "/crm/insights", icon: BarChart3 },
+    { name: "Pulse", path: "/crm/pulse", icon: Radio, badge: "BETA" },
   ],
   deals: [],
   contacts: [
@@ -77,7 +83,7 @@ const crmModules = {
   ],
   leads: [
     { name: "Leads Inbox", path: "/crm/leads/inbox", icon: Inbox },
-    { type: "label", name: "LEADBOOSTER" },
+    { type: "label", name: "LEAD CAPTURE" },
     {
       name: "Live Chat",
       path: "/crm/leads/live-chat",
@@ -90,9 +96,9 @@ const crmModules = {
       path: "/crm/leads/prospector",
       icon: Binoculars,
     },
-    { type: "label", name: "ADD-ONS" },
     { name: "Web Visitors", path: "/crm/leads/web-visitors", icon: Eye },
-    { type: "label", name: "INTEGRATIONS" },
+    { type: "label", name: "CHANNELS" },
+    { name: "Sales Inbox", path: "/crm/inbox", icon: Mail },
     {
       name: "WhatsApp",
       path: "/crm/whatsapp",
@@ -106,6 +112,7 @@ const crmModules = {
     },
   ],
   more: [
+    { type: "label", name: "WORK & DELIVERY" },
     {
       name: "Projects",
       path: "/crm/projects",
@@ -117,38 +124,17 @@ const crmModules = {
         { name: "Tasks", path: "/crm/projects/tasks" },
       ],
     },
-    {
-      name: "Dashboards",
-      path: "/crm/dashboards/overview",
-      icon: LayoutDashboard,
-      subItems: [
-        { name: "Overview", path: "/crm/dashboards/overview" },
-        { name: "Leads", path: "/crm/dashboards/leads" },
-        { name: "Tasks", path: "/crm/dashboards/tasks" },
-      ],
-    },
     { name: "Helpdesk", path: "/crm/tickets", icon: MessageSquare },
-    { name: "Campaigns", path: "/crm/campaigns", icon: Megaphone },
     { name: "Products", path: "/crm/products", icon: Package },
-    { name: "Marketplace", path: "/crm/marketplace", icon: Store },
-    { name: "Automations", path: "/crm/automations", icon: Bot },
-    {
-      name: "Pulse",
-      path: "/crm/pulse",
-      icon: Radio,
-      badge: "BETA",
-    },
-    {
-      name: "Automatic assignment",
-      path: "/crm/assignment",
-      icon: GitMerge,
-    },
+    { name: "Documents", path: "/crm/documents", icon: FileSignature },
+    { type: "label", name: "OUTREACH & AUTOMATION" },
+    { name: "Campaigns", path: "/crm/campaigns", icon: Megaphone },
     { name: "Sequences", path: "/crm/sequences", icon: Copy },
-    {
-      name: "Documents",
-      path: "/crm/documents",
-      icon: FileSignature,
-    },
+    { name: "Automations", path: "/crm/automations", icon: Bot },
+    { name: "Auto-assignment", path: "/crm/assignment", icon: GitMerge },
+    { type: "label", name: "DATA & ADMIN" },
+    { name: "Marketplace", path: "/crm/marketplace", icon: Store },
+    { name: "Setup Guide", path: "/crm/setup-guide", icon: BookOpen },
     { name: "Import data", path: "/crm/import", icon: Download },
     { name: "Export data", path: "/crm/export", icon: Upload },
     { name: "Restore data", path: "/crm/restore", icon: History },
@@ -177,6 +163,7 @@ export function CrmSidebar() {
   );
   const [accountOpen, setAccountOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const { resolvedTheme } = useTheme();
   const { toggleTheme } = useThemeTransition();
   const isDark = resolvedTheme === "dark";
@@ -198,19 +185,33 @@ export function CrmSidebar() {
 
   // Determine which menu is active based on URL if not explicitly set
   React.useEffect(() => {
-    if (pathname.includes("/leads") || pathname.startsWith("/crm/whatsapp")) {
+    if (
+      pathname.includes("/leads") ||
+      pathname.startsWith("/crm/whatsapp") ||
+      pathname.startsWith("/crm/inbox")
+    ) {
       setActiveModule("leads");
-    } else if (pathname.includes("/deals")) setActiveModule("deals");
-    else if (pathname.includes("/contacts")) setActiveModule("contacts");
-    else if (
+    } else if (pathname.includes("/deals")) {
+      setActiveModule("deals");
+    } else if (pathname.includes("/contacts")) {
+      setActiveModule("contacts");
+    } else if (
+      pathname.startsWith("/crm/dashboards") ||
+      pathname.startsWith("/crm/insights") ||
+      pathname.startsWith("/crm/pulse")
+    ) {
+      setActiveModule("crm");
+    } else if (
       crmModules.more.some(
         (m) =>
           (m.path && pathname.startsWith(m.path)) ||
           m.subItems?.some((s) => pathname.startsWith(s.path)),
       )
-    )
+    ) {
       setActiveModule("more");
-    else setActiveModule("crm");
+    } else {
+      setActiveModule("crm");
+    }
   }, [pathname]);
 
   // Feature access (CRM Settings → Feature access): hide disabled modules.
@@ -250,26 +251,32 @@ export function CrmSidebar() {
   return (
     <div className="flex shrink-0 h-screen bg-white dark:bg-[#0f0f11] transition-all duration-300 border-r border-[#e5e7eb] dark:border-[#2a2b2e] z-50">
       {/* 1. Thin Rail (Global Apps/Actions) */}
-      <div className="w-[60px] h-full flex flex-col items-center py-5 bg-[#fafafa] dark:bg-[#0b0b0d] border-r border-[#f1f3f5] dark:border-[#2a2b2e] relative z-20">
+      <div className="w-[72px] h-full flex flex-col items-center py-3.5 bg-[#fafafa] dark:bg-[#0b0b0d] border-r border-[#e5e7eb] dark:border-[#2a2b2e] relative z-20">
         {/* Top Action: quick-create */}
-        <div className="relative mb-6">
-          <div className="relative group">
+        <div className="relative w-full flex justify-center mb-3">
+          <div className="relative group flex justify-center w-full">
             <button
               type="button"
               onClick={() => setQuickCreateOpen((v) => !v)}
               aria-label="Create new"
+              aria-expanded={quickCreateOpen}
               className={cn(
-                "w-8 h-8 rounded-lg border flex items-center justify-center shadow-sm transition-all",
+                "w-9 h-9 rounded-lg flex items-center justify-center shadow-sm transition-all duration-150 cursor-pointer",
                 quickCreateOpen
-                  ? "border-slate-800 dark:border-[#2e3035] bg-slate-800 dark:bg-[#1a1b1e] text-white dark:text-[#f3f4f6]"
-                  : "border-slate-200 dark:border-[#2e3035] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-white dark:hover:bg-[#222428]",
+                  ? "bg-[#1e6f4a] text-white ring-2 ring-[#248259]/30"
+                  : "bg-[#248259] hover:bg-[#1e6f4a] text-white active:scale-95",
               )}
             >
-              <Plus className="w-4 h-4" />
+              <Plus
+                className={cn(
+                  "w-4 h-4 stroke-[2.25] transition-transform duration-150",
+                  quickCreateOpen && "rotate-45",
+                )}
+              />
             </button>
             {!quickCreateOpen && (
-              <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-[#1a1b1e] text-white dark:text-[#f3f4f6] text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50 border border-transparent dark:border-[#2e3035]">
-                Add new
+              <div className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-900 dark:bg-[#1a1b1e] text-white dark:text-[#f3f4f6] text-[11px] font-medium rounded-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 whitespace-nowrap shadow-lg z-50 border border-transparent dark:border-[#2e3035]">
+                Quick create
               </div>
             )}
           </div>
@@ -282,7 +289,7 @@ export function CrmSidebar() {
                 className="fixed inset-0 z-40 cursor-default bg-transparent"
                 onClick={() => setQuickCreateOpen(false)}
               />
-              <div className="absolute left-12 top-0 z-50 w-52 rounded-xl border border-slate-200 dark:border-[#2e3035] bg-white dark:bg-[#1a1b1e] shadow-xl p-1.5">
+              <div className="absolute left-full ml-2 top-0 z-50 w-52 rounded-xl border border-slate-200 dark:border-[#2e3035] bg-white dark:bg-[#1a1b1e] shadow-xl p-1.5 origin-top-left animate-in fade-in-0 zoom-in-95 duration-150 ease-out">
                 <p className="px-3 pt-2 pb-1 text-[10.5px] font-bold tracking-wider text-slate-400 dark:text-slate-500">
                   CREATE NEW
                 </p>
@@ -326,191 +333,185 @@ export function CrmSidebar() {
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
-          <div className="relative group">
-            <button
-              onClick={() => {
-                setIsSidebarExpanded(false);
-                router.push("/crm");
-              }}
-              className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
-                pathname === "/crm"
-                  ? "text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800"
-                  : "text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10",
-              )}
-            >
-              <Home className="w-[18px] h-[18px]" strokeWidth={1.5} />
-            </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50">
-              Home Space
-            </div>
-          </div>
+        <div className="w-8 h-px bg-slate-200 dark:bg-[#2a2b2e] mb-2.5 shrink-0" />
 
-          <div className="relative group">
-            <button
-              onClick={() => {
-                setIsSidebarExpanded(false);
-                router.push("/crm/activities");
-              }}
-              className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
-                pathname.startsWith("/crm/activities")
-                  ? "text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800"
-                  : "text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10",
-              )}
-            >
-              <CheckSquare className="w-[18px] h-[18px]" strokeWidth={1.5} />
-            </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50">
-              Tasks & Checklists
-            </div>
-          </div>
-
-          {!TEMP_HIDE_CRM_MODULES && (
-            <div className="relative group">
-              <button
-                onClick={() => handleModuleClick("crm")}
-                className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
-                  activeModule === "crm"
-                    ? "text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800"
-                    : "text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10",
-                )}
-              >
-                <Layers className="w-[18px] h-[18px]" strokeWidth={1.5} />
-              </button>
-              <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50">
-                CRM Modules
-              </div>
-            </div>
-          )}
-
-          <div className="relative group">
-            <button
-              onClick={() => {
+        {/* Core CRM navigation — ordered by sales funnel */}
+        <nav
+          aria-label="CRM navigation"
+          className="flex flex-col items-center gap-0.5 w-full"
+        >
+          {[
+            {
+              key: "leads",
+              label: "Leads",
+              icon: Inbox,
+              active: activeModule === "leads",
+              onClick: () => {
+                handleModuleClick("leads");
+                if (activeModule !== "leads") router.push("/crm/leads/inbox");
+              },
+            },
+            {
+              key: "deals",
+              label: "Deals",
+              icon: Target,
+              active: activeModule === "deals",
+              onClick: () => {
                 handleModuleClick("deals");
                 if (activeModule !== "deals") router.push("/crm/deals");
-              }}
-              className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
-                activeModule === "deals"
-                  ? "text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800"
-                  : "text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10",
-              )}
-            >
-              <Target className="w-[18px] h-[18px]" strokeWidth={1.5} />
-            </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50">
-              Deals
-            </div>
-          </div>
-
-          <div className="relative group">
-            <button
-              onClick={() => {
+              },
+            },
+            {
+              key: "contacts",
+              label: "Contacts",
+              icon: Contact,
+              active: activeModule === "contacts",
+              onClick: () => {
                 handleModuleClick("contacts");
                 if (activeModule !== "contacts") router.push("/crm/contacts");
-              }}
-              className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
-                activeModule === "contacts"
-                  ? "text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800"
-                  : "text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10",
-              )}
-            >
-              <Contact className="w-[18px] h-[18px]" strokeWidth={1.5} />
-            </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50">
-              Contacts Space
-            </div>
-          </div>
+              },
+            },
+            {
+              key: "activities",
+              label: "Activities",
+              icon: CalendarCheck,
+              active: pathname.startsWith("/crm/activities"),
+              onClick: () => {
+                setIsSidebarExpanded(false);
+                router.push("/crm/activities");
+              },
+            },
+            ...(!TEMP_HIDE_CRM_MODULES
+              ? [
+                  {
+                    key: "crm",
+                    label: "Reports",
+                    title: "Reports & Insights",
+                    icon: BarChart3,
+                    active: activeModule === "crm",
+                    onClick: () => handleModuleClick("crm"),
+                  },
+                ]
+              : []),
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.key}
+                className="relative group w-full flex items-center justify-center"
+              >
+                <button
+                  type="button"
+                  onClick={item.onClick}
+                  title={item.title || item.label}
+                  aria-label={item.title || item.label}
+                  aria-current={item.active ? "page" : undefined}
+                  className={cn(
+                    "w-full py-2 px-1 rounded-none flex flex-col items-center justify-center gap-1 transition-all duration-150 cursor-pointer",
+                    item.active
+                      ? "bg-[#248259]/12 dark:bg-emerald-500/15 text-[#248259] dark:text-emerald-400"
+                      : "text-slate-600 dark:text-slate-300/80 hover:text-[#248259] dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10",
+                  )}
+                >
+                  <Icon
+                    className="w-[18px] h-[18px] shrink-0"
+                    strokeWidth={item.active ? 2.1 : 1.75}
+                  />
+                  <span
+                    className={cn(
+                      "text-[10px] leading-none tracking-tight truncate max-w-full",
+                      item.active ? "font-semibold" : "font-medium",
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
 
-          <div className="relative group">
-            <button
-              onClick={() => {
-                handleModuleClick("leads");
-                if (activeModule !== "leads")
-                  router.push("/crm/leads/inbox");
-              }}
-              className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center transition-all relative",
-                activeModule === "leads"
-                  ? "text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800"
-                  : "text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10",
-              )}
-            >
-              <CheckSquare className="w-[18px] h-[18px]" strokeWidth={1.5} />
-            </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50">
-              Leads
-            </div>
-          </div>
+          <div className="w-8 h-px bg-slate-200 dark:bg-[#2a2b2e] my-1.5 shrink-0" />
 
-          <div className="relative group mt-2">
+          <div className="relative group w-full flex items-center justify-center">
             <button
+              type="button"
               onClick={() => handleModuleClick("more")}
+              title="More tools"
+              aria-label="More tools"
               className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center transition-all relative",
+                "w-full py-2 px-1 rounded-none flex flex-col items-center justify-center gap-1 transition-all duration-150 cursor-pointer",
                 activeModule === "more"
-                  ? "text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 shadow-sm"
-                  : "text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10",
+                  ? "bg-[#248259]/12 dark:bg-emerald-500/15 text-[#248259] dark:text-emerald-400"
+                  : "text-slate-600 dark:text-slate-300/80 hover:text-[#248259] dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10",
               )}
             >
-              <MoreHorizontal className="w-[18px] h-[18px]" strokeWidth={2} />
+              <MoreHorizontal
+                className="w-[18px] h-[18px] shrink-0"
+                strokeWidth={2}
+              />
+              <span
+                className={cn(
+                  "text-[10px] leading-none tracking-tight truncate max-w-full",
+                  activeModule === "more" ? "font-semibold" : "font-medium",
+                )}
+              >
+                More
+              </span>
             </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50">
-              More
-            </div>
           </div>
-        </div>
+        </nav>
 
         {/* Bottom Actions */}
-        <div className="mt-auto flex flex-col gap-4">
-          <div className="relative group">
+        <div className="mt-auto flex flex-col items-center gap-1.5 w-full">
+          <div className="w-8 h-px bg-slate-200 dark:bg-[#2a2b2e] mb-1 shrink-0" />
+
+          <div className="relative group w-full flex justify-center">
             <button
+              type="button"
               onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+              aria-label="Toggle sidebar"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300/80 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
             >
-              <Menu className="w-[18px] h-[18px]" strokeWidth={1.5} />
+              <Menu className="w-[18px] h-[18px]" strokeWidth={1.75} />
             </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50">
-              Toggle Sidebar
+            <div className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-900 dark:bg-[#1a1b1e] text-white dark:text-[#f3f4f6] text-[11px] font-medium rounded-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 whitespace-nowrap shadow-lg z-50 border border-transparent dark:border-[#2e3035]">
+              {isSidebarExpanded ? "Collapse panel" : "Expand panel"}
             </div>
           </div>
 
-          <div className="relative group">
+          <div className="relative group w-full flex justify-center">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-amber-500 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-all"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300/80 hover:text-amber-500 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-all cursor-pointer"
             >
               {isDark ? (
-                <Sun className="w-[18px] h-[18px]" strokeWidth={1.5} />
+                <Sun className="w-[18px] h-[18px]" strokeWidth={1.75} />
               ) : (
-                <Moon className="w-[18px] h-[18px]" strokeWidth={1.5} />
+                <Moon className="w-[18px] h-[18px]" strokeWidth={1.75} />
               )}
             </button>
-            <div className="absolute left-12 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50">
+            <div className="pointer-events-none absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-slate-900 dark:bg-[#1a1b1e] text-white dark:text-[#f3f4f6] text-[11px] font-medium rounded-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 whitespace-nowrap shadow-lg z-50 border border-transparent dark:border-[#2e3035]">
               {isDark ? "Light mode" : "Dark mode"}
             </div>
           </div>
 
-          <div className="relative group mt-2">
+          <div className="relative group mt-1 w-full flex justify-center">
             <button
               type="button"
               onClick={() => setAccountOpen((v) => !v)}
               aria-label="Account"
-              className="w-8 h-8 rounded-full overflow-hidden bg-indigo-100 dark:bg-indigo-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-400 font-bold text-xs flex items-center justify-center cursor-pointer shadow-sm hover:ring-2 hover:ring-indigo-300 dark:hover:ring-indigo-700 transition-all"
+              className="w-9 h-9 rounded-full overflow-hidden bg-[#248259]/15 dark:bg-emerald-500/20 border border-[#248259]/30 dark:border-emerald-500/40 text-[#248259] dark:text-emerald-300 font-semibold text-[12px] flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-[#248259]/30 transition-all"
               title={session?.user?.name || session?.user?.email || "Account"}
             >
-              {session?.user?.image ? (
+              {session?.user?.image && !avatarError ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 // biome-ignore lint/performance/noImgElement: tiny external avatar, next/image overkill
                 <img
-                  src={session?.user?.image}
-                  alt={session?.user?.name || "Account"}
+                  src={session.user.image}
+                  alt=""
+                  onError={() => setAvatarError(true)}
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -519,7 +520,7 @@ export function CrmSidebar() {
                 )
               )}
             </button>
-            <div className="absolute left-12 bottom-0 px-2.5 py-1 bg-slate-800 dark:bg-[#1a1b1e] text-white dark:text-[#f3f4f6] text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50 border border-transparent dark:border-[#2e3035]">
+            <div className="pointer-events-none absolute left-full ml-2 bottom-0 px-2.5 py-1 bg-slate-800 dark:bg-[#1a1b1e] text-white dark:text-[#f3f4f6] text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50 border border-transparent dark:border-[#2e3035]">
               {session?.user?.name || session?.user?.email || "Account"}
             </div>
 
@@ -531,7 +532,7 @@ export function CrmSidebar() {
                   className="fixed inset-0 z-40 cursor-default bg-transparent"
                   onClick={() => setAccountOpen(false)}
                 />
-                <div className="absolute left-12 bottom-0 z-50 w-60 rounded-xl border border-slate-200 dark:border-[#2e3035] bg-white dark:bg-[#1a1b1e] shadow-xl p-2">
+                <div className="absolute left-full ml-2 bottom-0 z-50 w-60 rounded-xl border border-slate-200 dark:border-[#2e3035] bg-white dark:bg-[#1a1b1e] shadow-xl p-2">
                   <div className="px-3 py-2 border-b border-slate-100 dark:border-[#2e3035] mb-1">
                     <p className="text-[13px] font-semibold text-slate-900 dark:text-white truncate">
                       {session?.user?.name || "Signed in"}
@@ -572,36 +573,46 @@ export function CrmSidebar() {
       {/* 2. Expandable Panel (Contextual Submenu) */}
       <div
         className={cn(
-          "h-full flex flex-col overflow-y-auto overflow-x-hidden custom-scrollbar bg-white dark:bg-[#0f0f11] border-r border-slate-200 dark:border-[#2a2b2e] relative z-10 transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]",
+          "h-full flex flex-col overflow-y-auto overflow-x-hidden custom-scrollbar bg-white dark:bg-[#0f0f11] border-r border-slate-200 dark:border-[#2a2b2e] relative z-10 transition-all duration-200 ease-out",
           isSidebarExpanded &&
             activeModule !== "deals" &&
             !(TEMP_HIDE_CRM_MODULES && activeModule === "crm")
-            ? "w-60 opacity-100"
-            : "w-0 opacity-0",
+            ? "w-[232px] opacity-100"
+            : "w-0 opacity-0 border-r-0",
         )}
       >
-        <div className="p-5 pt-6 w-60">
-          <div className="flex flex-col mb-6">
-            <div className="flex items-center justify-between mb-0.5">
-              <h2 className="text-[14.5px] font-bold text-slate-900 dark:text-white tracking-tight">
-                Sales CRM Panel
-              </h2>
-              <div className="w-2.5 h-2.5 rounded-full border-2 border-indigo-600 dark:border-indigo-500 shadow-[0_0_8px_rgba(79,70,229,0.3)]"></div>
-            </div>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500 font-medium flex items-center gap-1 group cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400">
-              Pipeline Space{" "}
-              <ArrowLeft className="w-3 h-3 rotate-180 transition-transform group-hover:translate-x-0.5" />
-            </span>
+        <div className="w-[232px] flex flex-col h-full">
+          {/* Panel header — dynamic module title + collapse button */}
+          <div className="px-4 h-12 border-b border-slate-200 dark:border-[#23252a] flex items-center justify-between shrink-0">
+            <h2 className="text-[12.5px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200 truncate">
+              {activeModule === "leads"
+                ? "Leads"
+                : activeModule === "contacts"
+                  ? "Contacts"
+                  : activeModule === "crm"
+                    ? "Reports"
+                    : "More Tools"}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setIsSidebarExpanded(false)}
+              title="Close panel"
+              aria-label="Close panel"
+              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1f2127] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="p-2.5 flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-0.5">
             {currentMenu.map((item) => {
               if (item.type === "label") {
                 return (
-                  <div key={`label-${item.name}`} className="px-3 pt-4 pb-1">
-                    <span className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 tracking-wider">
-                      {item.name}
-                    </span>
+                  <div
+                    key={`label-${item.name}`}
+                    className="px-2.5 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+                  >
+                    {item.name}
                   </div>
                 );
               }
@@ -616,137 +627,109 @@ export function CrmSidebar() {
 
               return (
                 <div key={item.path} className="flex flex-col">
-                  <Link
-                    href={item.path}
-                    onClick={() => {
-                      // Toggle section dropdowns, then auto-hide the panel
-                      if (item.subItems) {
-                        toggleExpand(item.path);
-                      }
-                      setIsSidebarExpanded(false);
-                    }}
-                    className={cn(
-                      "flex items-center gap-3.5 px-3 py-2.5 rounded-[10px] transition-all duration-200 group relative",
-                      isExactActive
-                        ? "bg-slate-100/80 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
-                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white",
-                    )}
-                  >
-                    <Icon
+                  {item.subItems ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(item.path)}
+                      aria-expanded={isExpanded}
                       className={cn(
-                        "w-4 h-4 shrink-0 transition-transform",
+                        "w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg transition-colors duration-150 text-left cursor-pointer",
                         isExactActive
-                          ? "text-slate-800 dark:text-slate-200"
-                          : "text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300",
+                          ? "bg-[#248259]/10 dark:bg-emerald-500/15 text-[#248259] dark:text-emerald-400 font-medium"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-[#1a1b1e]",
                       )}
-                      strokeWidth={isExactActive ? 2 : 1.5}
-                    />
-                    <span className="text-[13.5px] tracking-tight">
-                      {item.name}
-                    </span>
-
-                    {item.name === "Setup Guide" && (
-                      <span className="ml-auto w-[18px] h-[18px] rounded-full bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-400 text-[9px] flex items-center justify-center font-bold">
-                        1
+                    >
+                      <Icon
+                        className={cn(
+                          "w-4 h-4 shrink-0",
+                          isExactActive
+                            ? "text-[#248259] dark:text-emerald-400"
+                            : "text-slate-400 dark:text-slate-500",
+                        )}
+                        strokeWidth={isExactActive ? 2 : 1.75}
+                      />
+                      <span className="text-[13px] truncate flex-1">
+                        {item.name}
                       </span>
-                    )}
-                    {item.badge && (
-                      <span className="ml-auto px-1.5 py-0.5 rounded-full bg-blue-500 text-white text-[9px] font-bold tracking-wider">
-                        {item.badge}
-                      </span>
-                    )}
-                    {item.subItems && (
                       <ChevronDown
                         className={cn(
-                          "w-3.5 h-3.5 ml-auto text-slate-400 transition-transform",
-                          isExpanded ? "rotate-180" : "",
+                          "w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0",
+                          isExpanded && "rotate-180",
                         )}
                       />
-                    )}
-                  </Link>
+                    </button>
+                  ) : (
+                    <Link
+                      href={item.path}
+                      onClick={() => setIsSidebarExpanded(false)}
+                      className={cn(
+                        "flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg transition-colors duration-150",
+                        isExactActive
+                          ? "bg-[#248259]/10 dark:bg-emerald-500/15 text-[#248259] dark:text-emerald-400 font-medium"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-[#1a1b1e]",
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          "w-4 h-4 shrink-0",
+                          isExactActive
+                            ? "text-[#248259] dark:text-emerald-400"
+                            : "text-slate-400 dark:text-slate-500",
+                        )}
+                        strokeWidth={isExactActive ? 2 : 1.75}
+                      />
+                      <span className="text-[13px] truncate flex-1">
+                        {item.name}
+                      </span>
 
-                  {/* Sub Items (visible when the section is toggled open) */}
-                  {item.subItems && isExpanded && (
-                    <div className="flex flex-col ml-7 mt-1 gap-1 border-l border-slate-200 dark:border-slate-800 pl-3 py-1">
-                      {item.subItems.map((subItem) => {
-                        const isSubActive = pathname.startsWith(subItem.path);
-                        return (
-                          <Link
-                            key={subItem.path}
-                            href={subItem.path}
-                            onClick={() => setIsSidebarExpanded(false)}
-                            className={cn(
-                              "text-[12.5px] py-1.5 px-2 rounded-md transition-colors",
-                              isSubActive
-                                ? "text-slate-900 dark:text-white font-medium bg-slate-50 dark:bg-slate-800/50"
-                                : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50/50 dark:hover:bg-slate-800/30",
-                            )}
-                          >
-                            {subItem.name}
-                          </Link>
-                        );
-                      })}
+                      {item.badge && (
+                        <span className="ml-auto px-1.5 py-px rounded text-[9.5px] font-semibold uppercase tracking-wide bg-slate-100 dark:bg-[#222428] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-[#2e3035]">
+                          {item.badge}
+                        </span>
+                      )}
+                    </Link>
+                  )}
+
+                  {/* Smooth animated accordion for sub-items */}
+                  {item.subItems && (
+                    <div
+                      className={cn(
+                        "grid transition-all duration-200 ease-out",
+                        isExpanded
+                          ? "grid-rows-[1fr] opacity-100"
+                          : "grid-rows-[0fr] opacity-0",
+                      )}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="flex flex-col ml-4 my-1 gap-0.5 border-l border-slate-200 dark:border-[#26282e] pl-2.5">
+                          {item.subItems.map((subItem) => {
+                            const isSubActive = pathname.startsWith(
+                              subItem.path,
+                            );
+                            return (
+                              <Link
+                                key={subItem.path}
+                                href={subItem.path}
+                                onClick={() => setIsSidebarExpanded(false)}
+                                className={cn(
+                                  "text-[12.5px] py-1 px-2 rounded-md transition-colors",
+                                  isSubActive
+                                    ? "text-[#248259] dark:text-emerald-400 font-medium bg-[#248259]/10 dark:bg-emerald-500/10"
+                                    : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/70 dark:hover:bg-[#1a1b1e]",
+                                )}
+                              >
+                                {subItem.name}
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
               );
             })}
           </div>
-
-          {!TEMP_HIDE_CRM_MODULES && (
-            <>
-              {/* Secondary Documentation Block */}
-              <div className="mt-8 flex items-center justify-between px-1 mb-3">
-                <h4 className="text-[12.5px] font-bold text-slate-700 dark:text-slate-300 tracking-tight">
-                  Support center
-                </h4>
-                <Plus className="w-3.5 h-3.5 text-slate-400 cursor-pointer hover:text-slate-700 dark:hover:text-slate-200 transition-colors" />
-              </div>
-
-              <div className="flex flex-col gap-2 px-1">
-                {[
-                  {
-                    name: "Knowledge Base",
-                    color: "bg-fuchsia-500",
-                    desc: "CRM documentation",
-                  },
-                  {
-                    name: "Implementation",
-                    color: "bg-blue-500",
-                    desc: "Deployment notes",
-                  },
-                  {
-                    name: "Product Updates",
-                    color: "bg-emerald-500",
-                    desc: "Latest releases",
-                  },
-                ].map((doc) => (
-                  <div
-                    key={doc.name}
-                    className="flex items-start justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer group transition-colors"
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <div
-                        className={cn(
-                          "w-2 h-2 rounded-full mt-1.5 shadow-sm",
-                          doc.color,
-                        )}
-                      />
-                      <div className="flex flex-col">
-                        <span className="text-[12px] font-bold text-slate-700 dark:text-slate-300">
-                          {doc.name}
-                        </span>
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                          {doc.desc}
-                        </span>
-                      </div>
-                    </div>
-                    <ArrowLeft className="w-3 h-3 text-slate-300 dark:text-slate-600 rotate-180 mt-1 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
         </div>
       </div>
     </div>

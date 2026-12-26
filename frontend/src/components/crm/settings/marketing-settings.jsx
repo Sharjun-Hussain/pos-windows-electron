@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -134,7 +134,7 @@ export default function MarketingSettings() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Active Web Forms", value: activeFormsCount, sub: `(${forms.length} total forms)`, icon: LayoutList, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
-          { label: "Outreach Sequences", value: sequences.length, sub: "Automated flows", icon: Workflow, iconCls: "bg-indigo-500/10 border-indigo-500/20 text-indigo-600" },
+          { label: "Outreach Sequences", value: sequences.length, sub: "Automated flows", icon: Workflow, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
           { label: "Broadcast Campaigns", value: campaigns.length, sub: "Email broadcasts", icon: Megaphone, iconCls: "bg-purple-500/10 border-purple-500/20 text-purple-600" },
           { label: "Live Chat & Bot", value: marketing.liveChatWidget ? "Widget Active" : "Disabled", icon: Bot, iconCls: "bg-sky-500/10 border-sky-500/20 text-sky-600" },
         ].map((card, idx) => (
@@ -244,7 +244,7 @@ export default function MarketingSettings() {
           <div className="bg-white dark:bg-[#1a1b1e] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
             <div className="p-6 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-indigo-500/10 text-indigo-600 rounded-xl">
+                <div className="p-2.5 bg-emerald-500/10 text-emerald-600 rounded-xl">
                   <Workflow className="w-5 h-5" />
                 </div>
                 <div>
@@ -272,7 +272,7 @@ export default function MarketingSettings() {
                   className="p-6 flex items-center justify-between gap-4 hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors animate-in fade-in slide-in-from-left-2 fill-mode-both duration-300"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2.5 bg-indigo-500/10 text-indigo-600 rounded-xl shrink-0">
+                    <div className="p-2.5 bg-emerald-500/10 text-emerald-600 rounded-xl shrink-0">
                       <Workflow className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">

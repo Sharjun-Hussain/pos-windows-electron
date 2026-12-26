@@ -65,6 +65,8 @@ const SETTING_TAB_TITLES = {
   permissions: "Groups and permissions",
   preferences: "Personal preferences",
   integration: "Integrations & API",
+  billing: "Billing & plans",
+  security: "Security",
 };
 
 const titleFor = (pathname) => {

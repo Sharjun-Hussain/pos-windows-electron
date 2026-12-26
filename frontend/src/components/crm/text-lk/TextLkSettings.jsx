@@ -177,8 +177,8 @@ export function TextLkSettings() {
         <Card className="lg:col-span-2 border-border bg-card shadow-xs rounded-xl">
           <CardHeader className="border-b border-border bg-muted/30">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
-                <ShieldCheck className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+              <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
                 <CardTitle className="text-base font-bold text-foreground">API Integration</CardTitle>
@@ -187,18 +187,18 @@ export function TextLkSettings() {
             </div>
           </CardHeader>
           <CardContent className="pt-6 space-y-6">
-            <div className="flex items-center justify-between p-4 rounded-xl border border-indigo-500/20 bg-indigo-500/5">
+            <div className="flex items-center justify-between p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
               <div className="space-y-1">
                 <Label className="text-sm font-bold flex items-center gap-2 text-foreground">
                   Enable Text.lk Integration
-                  <Badge className="bg-indigo-600 dark:bg-indigo-500 h-4 text-[9px]">REST.V3</Badge>
+                  <Badge className="bg-emerald-600 dark:bg-emerald-500 h-4 text-[9px]">REST.V3</Badge>
                 </Label>
                 <p className="text-xs text-muted-foreground font-medium">Activate the SMS engine and digital receipts</p>
               </div>
               <Switch 
                 checked={config.enabled} 
                 onCheckedChange={(val) => setConfig(prev => ({ ...prev, enabled: val }))}
-                className="data-[state=checked]:bg-indigo-600 dark:data-[state=checked]:bg-indigo-500 cursor-pointer"
+                className="data-[state=checked]:bg-emerald-600 dark:data-[state=checked]:bg-emerald-500 cursor-pointer"
               />
             </div>
 
@@ -209,7 +209,7 @@ export function TextLkSettings() {
                   <Input 
                     type={showKey ? "text" : "password"} 
                     placeholder="Enter your Text.lk API v3 Token" 
-                    className="pr-10 h-11 font-mono text-sm bg-muted/40 border-border focus-visible:ring-indigo-500 text-foreground"
+                    className="pr-10 h-11 font-mono text-sm bg-muted/40 border-border focus-visible:ring-emerald-500 text-foreground"
                     value={config.apiKey}
                     onChange={(e) => setConfig(prev => ({ ...prev, apiKey: e.target.value }))}
                   />
@@ -228,7 +228,7 @@ export function TextLkSettings() {
                 <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Sender ID</Label>
                 <Input 
                   placeholder={`e.g. ${BRAND.name.toUpperCase()}`} 
-                  className="h-11 font-bold text-sm bg-muted/40 border-border focus-visible:ring-indigo-500 text-foreground"
+                  className="h-11 font-bold text-sm bg-muted/40 border-border focus-visible:ring-emerald-500 text-foreground"
                   value={config.senderId}
                   onChange={(e) => setConfig(prev => ({ ...prev, senderId: e.target.value }))}
                 />
@@ -238,7 +238,7 @@ export function TextLkSettings() {
 
             <div className="pt-4 flex items-center gap-3">
               <Button 
-                className="bg-indigo-600 hover:bg-indigo-700 h-10 px-6 font-bold shadow-md shadow-indigo-500/20 dark:shadow-indigo-500/5 active:scale-95 transition-transform"
+                className="bg-emerald-600 hover:bg-emerald-700 h-10 px-6 font-bold shadow-md shadow-emerald-500/20 dark:shadow-emerald-500/5 active:scale-95 transition-transform"
                 onClick={handleSave}
                 disabled={loading}
               >
@@ -373,7 +373,7 @@ export function TextLkSettings() {
           <CardContent className="space-y-4">
             <div className="p-4 rounded-lg bg-muted/40 border border-border space-y-3">
               <div className="flex items-center gap-3 text-foreground">
-                <Smartphone className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                <Smartphone className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 <span className="text-xs font-bold">Text.lk Dashboard</span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed font-medium">
@@ -381,7 +381,7 @@ export function TextLkSettings() {
               </p>
               <Button 
                 variant="link" 
-                className="h-auto p-0 text-indigo-600 dark:text-indigo-400 text-[11px] font-bold hover:underline"
+                className="h-auto p-0 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold hover:underline"
                 onClick={() => window.open('https://app.text.lk/', '_blank')}
               >
                 Open Dashboard <ExternalLink className="ml-1 h-3 w-3" />

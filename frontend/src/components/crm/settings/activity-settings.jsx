@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -297,7 +297,7 @@ export default function ActivitySettings() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Total Activity Types", value: types.length, icon: CalendarClock, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
-          { label: "Active Types", value: activeCount, sub: `(${types.length - activeCount} disabled)`, icon: CheckCircle2, iconCls: "bg-indigo-500/10 border-indigo-500/20 text-indigo-600" },
+          { label: "Active Types", value: activeCount, sub: `(${types.length - activeCount} disabled)`, icon: CheckCircle2, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
           { label: "Default Duration", value: scheduling.duration || "60 min", icon: Clock, iconCls: "bg-amber-500/10 border-amber-500/20 text-amber-600" },
           { label: "Google / Outlook Sync", value: calStatus.google ? "Connected" : calStatus.microsoft ? "Connected" : "Not Active", icon: Globe, iconCls: "bg-sky-500/10 border-sky-500/20 text-sky-600" },
         ].map((card, idx) => (
@@ -570,7 +570,7 @@ export default function ActivitySettings() {
           {/* Timezone Handling Card */}
           <div className="bg-white dark:bg-[#1a1b1e] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
             <div className="p-6 border-b border-slate-100 dark:border-slate-800/80 flex items-center gap-3">
-              <div className="p-2.5 bg-indigo-500/10 text-indigo-600 rounded-xl">
+              <div className="p-2.5 bg-emerald-500/10 text-emerald-600 rounded-xl">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>

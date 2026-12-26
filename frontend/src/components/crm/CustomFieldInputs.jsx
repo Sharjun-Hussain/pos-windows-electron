@@ -100,7 +100,7 @@ export default function CustomFieldInputs({
                 value={value}
                 onChange={(e) => set(e.target.value)}
                 placeholder={`Enter ${String(f.name || "value").toLowerCase()}`}
-                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-[13px] text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500 transition-all resize-y min-h-[72px]"
+                className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-[13px] text-slate-800 dark:text-slate-200 outline-none focus:border-emerald-500 transition-all resize-y min-h-[72px]"
               />
             ) : (
               <input
@@ -109,7 +109,7 @@ export default function CustomFieldInputs({
                 value={value}
                 onChange={(e) => set(e.target.value)}
                 placeholder={`Enter ${String(f.name || "value").toLowerCase()}`}
-                className="h-10 w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 text-[13px] text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500 transition-all"
+                className="h-10 w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 text-[13px] text-slate-800 dark:text-slate-200 outline-none focus:border-emerald-500 transition-all"
               />
             )}
           </div>

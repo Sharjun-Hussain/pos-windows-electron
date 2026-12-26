@@ -115,7 +115,7 @@ export default function BillingSettings() {
         desc="Your workspace subscription. Plan changes are handled by your administrator."
       >
         <div className="px-4 py-4">
-          <div className="rounded-xl bg-gradient-to-br from-emerald-500/10 to-indigo-500/10 border border-emerald-200 dark:border-emerald-500/20 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="rounded-xl bg-gradient-to-br from-emerald-500/10 to-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
             <span className="w-11 h-11 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" />
             </span>

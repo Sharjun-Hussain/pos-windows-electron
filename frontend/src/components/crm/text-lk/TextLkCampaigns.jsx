@@ -114,12 +114,12 @@ export function TextLkCampaigns() {
       {/* Action Bar */}
       <div className="flex justify-between items-center">
         <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-          <BarChart3 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+          <BarChart3 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           Active Campaigns
         </h2>
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-700 h-10 font-bold shadow-md shadow-indigo-500/20 dark:shadow-indigo-500/5 active:scale-95 transition-transform">
+            <Button className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-700 h-10 font-bold shadow-md shadow-emerald-500/20 dark:shadow-emerald-500/5 active:scale-95 transition-transform">
               <Zap className="mr-2 h-4 w-4" />
               New Campaign
             </Button>
@@ -137,7 +137,7 @@ export function TextLkCampaigns() {
                     placeholder="e.g. Clearance Sale" 
                     value={newCampaign.name}
                     onChange={(e) => setNewCampaign(prev => ({ ...prev, name: e.target.value }))}
-                    className="bg-muted/40 border-border text-foreground focus-visible:ring-indigo-500"
+                    className="bg-muted/40 border-border text-foreground focus-visible:ring-emerald-500"
                   />
                 </div>
                 <div className="space-y-2">
@@ -171,7 +171,7 @@ export function TextLkCampaigns() {
               <div className="space-y-2">
                 <Label className="text-xs font-bold uppercase text-muted-foreground">Message Content</Label>
                 <Textarea 
-                  className="min-h-[140px] bg-muted/40 border-border text-foreground focus-visible:ring-indigo-500" 
+                  className="min-h-[140px] bg-muted/40 border-border text-foreground focus-visible:ring-emerald-500" 
                   placeholder="Enter your campaign message..." 
                   value={newCampaign.message}
                   onChange={(e) => setNewCampaign(prev => ({ ...prev, message: e.target.value }))}
@@ -182,12 +182,12 @@ export function TextLkCampaigns() {
                 <Label className="text-xs font-bold uppercase text-muted-foreground">Schedule (Optional)</Label>
                 <Input 
                   type="datetime-local" 
-                  className="h-10 bg-muted/40 border-border text-foreground focus-visible:ring-indigo-500"
+                  className="h-10 bg-muted/40 border-border text-foreground focus-visible:ring-emerald-500"
                   onChange={(e) => setNewCampaign(prev => ({ ...prev, schedule_time: e.target.value }))}
                 />
               </div>
 
-              <Button className="w-full bg-indigo-600 hover:bg-indigo-700 h-12 font-bold text-base active:scale-95 transition-transform" onClick={handleLaunch}>
+              <Button className="w-full bg-emerald-600 hover:bg-emerald-700 h-12 font-bold text-base active:scale-95 transition-transform" onClick={handleLaunch}>
                 <Send className="mr-2 h-5 w-5" />
                 Launch Campaign Now
               </Button>
@@ -204,7 +204,7 @@ export function TextLkCampaigns() {
           </div>
         ) : campaignsArray.length > 0 ? (
           campaignsArray.map((camp) => (
-            <Card key={camp.id} className="border-border bg-card shadow-xs group hover:border-indigo-500/40 transition-all overflow-hidden rounded-xl">
+            <Card key={camp.id} className="border-border bg-card shadow-xs group hover:border-emerald-500/40 transition-all overflow-hidden rounded-xl">
               <div className="flex flex-col md:flex-row md:items-center">
                 <div className="p-5 md:w-[240px] border-b md:border-b-0 md:border-r border-border bg-muted/30">
                   <div className="space-y-2">

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Fingerprint, KeyRound, Monitor, X } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -313,7 +313,7 @@ export default function SecuritySettings() {
         </div>
 
         {!twoFA && setup && (
-          <div className="mx-4 mb-4 rounded-xl border border-indigo-200 dark:border-indigo-500/25 bg-indigo-50/60 dark:bg-indigo-500/5 p-4 space-y-3">
+          <div className="mx-4 mb-4 rounded-xl border border-emerald-200 dark:border-emerald-500/25 bg-emerald-50/60 dark:bg-emerald-500/5 p-4 space-y-3">
             <p className="text-[12.5px] font-bold text-slate-800 dark:text-slate-100">
               1. Enter this key in your authenticator app
             </p>

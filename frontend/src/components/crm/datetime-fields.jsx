@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { format, parse } from "date-fns";
@@ -49,7 +49,7 @@ export function DatePickerField({ value, onChange, placeholder = "Pick a date" }
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex h-10 w-full items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#121316] px-3 text-sm text-slate-700 dark:text-slate-200 transition-colors hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:border-indigo-500"
+          className="flex h-10 w-full items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#121316] px-3 text-sm text-slate-700 dark:text-slate-200 transition-colors hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:border-emerald-500"
         >
           <CalendarDays className="w-4 h-4 shrink-0 text-slate-400" />
           <span
@@ -99,7 +99,7 @@ export function TimePickerField({ value, onChange, placeholder = "Select time" }
       value={value || "__none"}
       onValueChange={(v) => onChange(v === "__none" ? "" : v)}
     >
-      <SelectTrigger className="h-10 w-full rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#121316] text-sm focus:border-indigo-500 [&>svg]:shrink-0">
+      <SelectTrigger className="h-10 w-full rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#121316] text-sm focus:border-emerald-500 [&>svg]:shrink-0">
         <Clock className="w-4 h-4 shrink-0 text-slate-400" />
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

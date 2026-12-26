@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -117,7 +117,7 @@ export default function DataSettings() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Automatic Backups", value: backups.auto !== false ? "Active" : "Disabled", icon: HardDrive, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
-          { label: "Snapshot Schedule", value: backups.schedule || "Daily 03:00", icon: Clock, iconCls: "bg-indigo-500/10 border-indigo-500/20 text-indigo-600" },
+          { label: "Snapshot Schedule", value: backups.schedule || "Daily 03:00", icon: Clock, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
           { label: "Backup Retention", value: backups.retention || "30 days", icon: History, iconCls: "bg-amber-500/10 border-amber-500/20 text-amber-600" },
           { label: "Duplicate Status", value: dupGroups === null ? "Scanning..." : dupGroups === 0 ? "Clean" : `${dupGroups} Groups`, icon: GitMerge, iconCls: "bg-rose-500/10 border-rose-500/20 text-rose-600" },
         ].map((card, idx) => (
@@ -234,7 +234,7 @@ export default function DataSettings() {
           <div className="bg-white dark:bg-[#1a1b1e] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
             <div className="p-6 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-indigo-500/10 text-indigo-600 rounded-xl">
+                <div className="p-2.5 bg-emerald-500/10 text-emerald-600 rounded-xl">
                   <ArrowDownToLine className="w-5 h-5" />
                 </div>
                 <div>
@@ -261,7 +261,7 @@ export default function DataSettings() {
                   className="w-full !justify-center !py-2.5 !text-xs font-semibold"
                   onClick={() => router.push("/crm/export")}
                 >
-                  <ArrowDownToLine className="w-3.5 h-3.5 mr-1.5 text-indigo-500" /> Start Data Export
+                  <ArrowDownToLine className="w-3.5 h-3.5 mr-1.5 text-emerald-500" /> Start Data Export
                 </Btn>
               </div>
             </div>

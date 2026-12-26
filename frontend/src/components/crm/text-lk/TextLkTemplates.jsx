@@ -121,7 +121,7 @@ export function TextLkTemplates() {
         </div>
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-700 h-10 font-bold active:scale-95 transition-transform">
+            <Button className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-700 h-10 font-bold active:scale-95 transition-transform">
               <Plus className="mr-2 h-4 w-4" />
               New Template
             </Button>
@@ -137,7 +137,7 @@ export function TextLkTemplates() {
                   placeholder="e.g. Festival Offer" 
                   value={newTemplate.name}
                   onChange={(e) => setNewTemplate(prev => ({ ...prev, name: e.target.value }))}
-                  className="bg-muted/40 border-border text-foreground focus-visible:ring-indigo-500"
+                  className="bg-muted/40 border-border text-foreground focus-visible:ring-emerald-500"
                 />
               </div>
               <div className="space-y-2">
@@ -146,20 +146,20 @@ export function TextLkTemplates() {
                   placeholder="Enter ID from Text.lk dashboard" 
                   value={newTemplate.dlt_template_id}
                   onChange={(e) => setNewTemplate(prev => ({ ...prev, dlt_template_id: e.target.value }))}
-                  className="bg-muted/40 border-border text-foreground focus-visible:ring-indigo-500"
+                  className="bg-muted/40 border-border text-foreground focus-visible:ring-emerald-500"
                 />
               </div>
               <div className="space-y-2">
                 <Label className="text-xs font-bold uppercase text-muted-foreground">Message Body</Label>
                 <Textarea 
                   placeholder="Type your message here..." 
-                  className="min-h-[120px] bg-muted/40 border-border text-foreground focus-visible:ring-indigo-500"
+                  className="min-h-[120px] bg-muted/40 border-border text-foreground focus-visible:ring-emerald-500"
                   value={newTemplate.body}
                   onChange={(e) => setNewTemplate(prev => ({ ...prev, body: e.target.value }))}
                 />
                 <p className="text-[10px] text-muted-foreground font-medium">Use {"{{name}}"} for customer personalization.</p>
               </div>
-              <Button className="w-full bg-indigo-600 hover:bg-indigo-700 font-bold active:scale-95 transition-transform" onClick={handleCreate}>
+              <Button className="w-full bg-emerald-600 hover:bg-emerald-700 font-bold active:scale-95 transition-transform" onClick={handleCreate}>
                 Save Template
               </Button>
             </div>
@@ -175,14 +175,14 @@ export function TextLkTemplates() {
           ))
         ) : filteredTemplates.length > 0 ? (
           filteredTemplates.map((template) => (
-            <Card key={template.id} className="group border-border bg-card shadow-xs hover:border-indigo-500/40 transition-all flex flex-col rounded-xl overflow-hidden">
+            <Card key={template.id} className="group border-border bg-card shadow-xs hover:border-emerald-500/40 transition-all flex flex-col rounded-xl overflow-hidden">
               <CardHeader className="pb-3 border-b border-border bg-muted/30">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                    <FileText className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                     <CardTitle className="text-sm font-bold text-foreground truncate max-w-[150px]">{template.name}</CardTitle>
                   </div>
-                  <Badge variant="outline" className="text-[9px] font-bold uppercase border-indigo-500/20 bg-indigo-500/5 text-indigo-500">
+                  <Badge variant="outline" className="text-[9px] font-bold uppercase border-emerald-500/20 bg-emerald-500/5 text-emerald-500">
                     Local
                   </Badge>
                 </div>
@@ -207,7 +207,7 @@ export function TextLkTemplates() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 rounded-md active:scale-90 transition-transform">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 rounded-md active:scale-90 transition-transform">
                       <Copy className="h-4 w-4" />
                     </Button>
                   </div>

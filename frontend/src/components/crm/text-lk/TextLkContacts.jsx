@@ -210,10 +210,10 @@ export function TextLkContacts() {
       {/* Action Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md group">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-indigo-600 transition-colors" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-emerald-600 transition-colors" />
           <Input 
             placeholder="Search contact groups by name or UID..." 
-            className="pl-11 h-10 border-border bg-card text-foreground rounded-lg focus-visible:ring-1 focus-visible:ring-indigo-500 font-medium"
+            className="pl-11 h-10 border-border bg-card text-foreground rounded-lg focus-visible:ring-1 focus-visible:ring-emerald-500 font-medium"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -232,7 +232,7 @@ export function TextLkContacts() {
           <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
               <Button 
-                className="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-700 h-10 font-bold rounded-lg transition-all active:scale-95"
+                className="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-700 h-10 font-bold rounded-lg transition-all active:scale-95"
               >
                 <FolderPlus className="mr-2 h-4 w-4" />
                 Create Group
@@ -249,10 +249,10 @@ export function TextLkContacts() {
                     placeholder="e.g. Premium VIP Customers" 
                     value={newGroupName}
                     onChange={(e) => setNewGroupName(e.target.value)}
-                    className="bg-muted/40 border-border text-foreground focus-visible:ring-indigo-500"
+                    className="bg-muted/40 border-border text-foreground focus-visible:ring-emerald-500"
                   />
                 </div>
-                <Button className="w-full bg-indigo-600 hover:bg-indigo-700 font-bold active:scale-95 transition-transform" onClick={handleCreateGroup}>
+                <Button className="w-full bg-emerald-600 hover:bg-emerald-700 font-bold active:scale-95 transition-transform" onClick={handleCreateGroup}>
                   Save Group
                 </Button>
               </div>
@@ -262,21 +262,21 @@ export function TextLkContacts() {
       </div>
 
       {/* Sync Banner */}
-      <Card className="bg-indigo-500/5 border-indigo-500/20 shadow-none border-dashed border-2 rounded-xl">
+      <Card className="bg-emerald-500/5 border-emerald-500/20 shadow-none border-dashed border-2 rounded-xl">
         <CardContent className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shadow-xs border border-indigo-500/20">
+            <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-xs border border-emerald-500/20">
               <Layers className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-bold text-indigo-900 dark:text-indigo-200">Sync with POS Customers</p>
-              <p className="text-xs text-indigo-600/70 dark:text-indigo-400/80 font-medium tracking-tight">Automatically compile your POS contact ledger and export them to your Text.lk Groups.</p>
+              <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">Sync with POS Customers</p>
+              <p className="text-xs text-emerald-600/70 dark:text-emerald-400/80 font-medium tracking-tight">Automatically compile your POS contact ledger and export them to your Text.lk Groups.</p>
             </div>
           </div>
           <Button 
             variant="outline" 
             size="sm" 
-            className="border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 font-extrabold px-6 rounded-lg active:scale-95 transition-transform"
+            className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-extrabold px-6 rounded-lg active:scale-95 transition-transform"
             onClick={handleSync}
             disabled={syncing}
           >
@@ -316,7 +316,7 @@ export function TextLkContacts() {
                   <TableRow key={group.uid || i} className="hover:bg-muted/20 transition-colors border-b border-border/80">
                     <TableCell className="py-4 pl-6">
                       <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold text-xs uppercase border border-indigo-500/20 shadow-xs">
+                        <div className="h-8 w-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-xs uppercase border border-emerald-500/20 shadow-xs">
                           {avatarLetter}
                         </div>
                         <span className="font-bold text-sm text-foreground tracking-tight">
@@ -341,7 +341,7 @@ export function TextLkContacts() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="text-[10px] font-extrabold border-indigo-500/20 bg-indigo-500/5 text-indigo-500 h-5 px-2.5 rounded-md">
+                      <Badge variant="outline" className="text-[10px] font-extrabold border-emerald-500/20 bg-emerald-500/5 text-emerald-500 h-5 px-2.5 rounded-md">
                         Multi-Contact Group
                       </Badge>
                     </TableCell>
@@ -367,7 +367,7 @@ export function TextLkContacts() {
                             }}
                             className="text-foreground hover:bg-muted/40 font-semibold text-xs flex items-center gap-2 cursor-pointer"
                           >
-                            <Edit2 className="h-3.5 w-3.5 text-indigo-500" />
+                            <Edit2 className="h-3.5 w-3.5 text-emerald-500" />
                             Edit Group Name
                           </DropdownMenuItem>
                           <DropdownMenuItem 
@@ -415,10 +415,10 @@ export function TextLkContacts() {
                 placeholder="e.g. VIP Customers Updated" 
                 value={editGroupName}
                 onChange={(e) => setEditGroupName(e.target.value)}
-                className="bg-muted/40 border-border text-foreground focus-visible:ring-indigo-500"
+                className="bg-muted/40 border-border text-foreground focus-visible:ring-emerald-500"
               />
             </div>
-            <Button className="w-full bg-indigo-600 hover:bg-indigo-700 font-bold active:scale-95 transition-transform" onClick={handleUpdateGroup}>
+            <Button className="w-full bg-emerald-600 hover:bg-emerald-700 font-bold active:scale-95 transition-transform" onClick={handleUpdateGroup}>
               Update Group
             </Button>
           </div>

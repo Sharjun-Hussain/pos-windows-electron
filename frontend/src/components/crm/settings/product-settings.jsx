@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -238,7 +238,7 @@ export default function ProductSettings() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Product Fields", value: fields.length, sub: `(${fields.filter(f => !f.builtin).length} custom)`, icon: Package, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
-          { label: "Base Currency", value: pricing.currency || "LKR", icon: DollarSign, iconCls: "bg-indigo-500/10 border-indigo-500/20 text-indigo-600" },
+          { label: "Base Currency", value: pricing.currency || "LKR", icon: DollarSign, iconCls: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" },
           { label: "Tax Groups", value: taxes.length, icon: Receipt, iconCls: "bg-amber-500/10 border-amber-500/20 text-amber-600" },
           { label: "Margin Display", value: pricing.showMargin !== false ? "Enabled" : "Disabled", icon: Percent, iconCls: "bg-rose-500/10 border-rose-500/20 text-rose-600" },
         ].map((card, idx) => (
@@ -379,7 +379,7 @@ export default function ProductSettings() {
           {/* Currency & Pricing Card */}
           <div className="bg-white dark:bg-[#1a1b1e] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
             <div className="p-6 border-b border-slate-100 dark:border-slate-800/80 flex items-center gap-3">
-              <div className="p-2.5 bg-indigo-500/10 text-indigo-600 rounded-xl">
+              <div className="p-2.5 bg-emerald-500/10 text-emerald-600 rounded-xl">
                 <DollarSign className="w-5 h-5" />
               </div>
               <div>

@@ -109,7 +109,7 @@ export function TextLkMessages() {
       <Card className="lg:col-span-1 border-border bg-card shadow-xs rounded-xl flex flex-col">
         <CardHeader className="border-b border-border bg-muted/30">
           <CardTitle className="text-base font-bold flex items-center gap-2 text-foreground">
-            <MessageSquare className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <MessageSquare className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             Compose SMS
           </CardTitle>
         </CardHeader>
@@ -152,7 +152,7 @@ export function TextLkMessages() {
             <Label className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Message Body</Label>
             <Textarea 
               placeholder="Type your message here..." 
-              className="min-h-[160px] bg-muted/40 border-border text-sm leading-relaxed text-foreground focus-visible:ring-indigo-500"
+              className="min-h-[160px] bg-muted/40 border-border text-sm leading-relaxed text-foreground focus-visible:ring-emerald-500"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
@@ -167,7 +167,7 @@ export function TextLkMessages() {
           </div>
 
           <Button 
-            className="w-full bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-700 h-11 font-bold shadow-md shadow-indigo-500/20 dark:shadow-indigo-500/5 active:scale-95 transition-transform"
+            className="w-full bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-700 h-11 font-bold shadow-md shadow-emerald-500/20 dark:shadow-emerald-500/5 active:scale-95 transition-transform"
             onClick={handleSend}
             disabled={loading || !recipient || !message}
           >
@@ -232,7 +232,7 @@ export function TextLkMessages() {
                         </div>
                       </div>
                       <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                        <ArrowRight className="h-4 w-4 text-muted-foreground/40 group-hover:text-indigo-500 dark:group-hover:text-indigo-400" />
+                        <ArrowRight className="h-4 w-4 text-muted-foreground/40 group-hover:text-emerald-500 dark:group-hover:text-emerald-400" />
                       </div>
                     </div>
                   </div>
@@ -243,7 +243,7 @@ export function TextLkMessages() {
             {!fetchingLogs && logs.length > 0 && (
               <div className="p-8 text-center space-y-2">
                 <p className="text-[11px] font-bold text-muted-foreground">End of message history</p>
-                <Button variant="link" className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline h-auto p-0">Load older messages</Button>
+                <Button variant="link" className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline h-auto p-0">Load older messages</Button>
               </div>
             )}
           </div>
