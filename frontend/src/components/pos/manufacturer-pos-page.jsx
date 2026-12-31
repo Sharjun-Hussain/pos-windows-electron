@@ -2,6 +2,7 @@
 import { pageTitle } from "@/config/brand";
 
 import { useState, useEffect, useRef, useCallback, useTransition } from "react";
+import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useSession } from "next-auth/react";
@@ -40,6 +41,7 @@ import { UtilitySidebar } from "./components/UtilitySidebar";
 import { db } from "@/lib/indexedDB/db";
 import { useLiveQuery } from "dexie-react-hooks";
 import { cn } from "@/lib/utils";
+import { customModule } from "@/lib/moduleOverrides";
 
 export default function ManufacturerPosPage() {
   const router = useRouter();
@@ -56,7 +58,7 @@ export default function ManufacturerPosPage() {
   const { data: businessResponse } = useBusinessSettings();
   const { data: posResponse } = useModularSettings("pos");
   const { data: generalResponse } = useModularSettings("general");
-  const { business, loyalty, general, localization, refreshSettings } = useAppSettings();
+  const { business, can, loyalty, general, localization, refreshSettings } = useAppSettings();
   const { t } = useTranslation();
   const { playBeep } = useBeep();
 
@@ -67,11 +69,12 @@ export default function ManufacturerPosPage() {
 
   // Shift module entitlement — mirrors Settings > POS toggle gating.
   // Without the module, shifts stay off even if stored requireShift is true.
-  const isShiftEnabled =
+  const isShiftEnabled = can('shift_management',
     business?.plan?.features?.includes('shift_management') ||
     business?.plan?.features?.includes('all_features') ||
-    business?.module_overrides?.includes('shift_management') ||
-    business?.subscription_tier === 'Enterprise';
+    customModule(business?.module_overrides, 'shift_management') ||
+    business?.subscription_tier === 'Enterprise'
+  );
   const [activeEntityMode, setActiveEntityMode] = useState('customer'); // 'customer' or 'distributor'
 
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
@@ -796,7 +799,7 @@ export default function ManufacturerPosPage() {
                 enableWholesale={receiptSettings.enableWholesale ?? true}
                 isManufacturing={isManufacturing}
                 isRestaurant={isRestaurant}
-                onOpenCalculator={() => setIsCalculatorOpen(true)}
+                onOpenCalculator={() => setActiveDialog('calculator')}
                 onToggleFullScreen={toggleFullScreen}
                 isFullScreen={isFullScreen}
                 onReset={resetSale}

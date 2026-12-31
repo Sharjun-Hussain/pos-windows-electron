@@ -3,6 +3,7 @@ import { pageTitle } from "@/config/brand";
 import { ArrowLeft, Maximize, Minimize, Trash2, Moon, Sun, Calculator as CalculatorIcon, ZoomIn, ZoomOut, Clock, ChevronRight, ChevronLeft, UtensilsCrossed, Search, ChefHat, CreditCard, Utensils, ShoppingBag, Bike, Armchair, User } from "lucide-react";
 
 import { useState, useEffect, useRef, useCallback, useTransition } from "react";
+import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useSession } from "next-auth/react";
@@ -39,6 +40,7 @@ import { format } from "@/lib/date-utils";
 import { TableSelectionDialog } from "./components/TableSelectionDialog";
 import { UtilitySidebar } from "./components/UtilitySidebar";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
+import { customModule } from "@/lib/moduleOverrides";
 
 export default function RestaurantPosPage() {
   const router = useRouter();
@@ -55,7 +57,7 @@ export default function RestaurantPosPage() {
   const { data: businessResponse } = useBusinessSettings();
   const { data: posResponse } = useModularSettings("pos");
   const { data: generalResponse } = useModularSettings("general");
-  const { business, loyalty, general, refreshSettings, formatCurrency, localization, finance } = useAppSettings();
+  const { business, can, loyalty, general, refreshSettings, formatCurrency, localization, finance } = useAppSettings();
   const { t } = useTranslation();
   const { playBeep } = useBeep();
 
@@ -66,11 +68,12 @@ export default function RestaurantPosPage() {
 
   // Shift module entitlement — mirrors Settings > POS toggle gating.
   // Without the module, shifts stay off even if stored requireShift is true.
-  const isShiftEnabled =
+  const isShiftEnabled = can('shift_management',
     business?.plan?.features?.includes('shift_management') ||
     business?.plan?.features?.includes('all_features') ||
-    business?.module_overrides?.includes('shift_management') ||
-    business?.subscription_tier === 'Enterprise';
+    customModule(business?.module_overrides, 'shift_management') ||
+    business?.subscription_tier === 'Enterprise'
+  );
 
 
 
@@ -412,7 +415,6 @@ export default function RestaurantPosPage() {
            const kitchenHtml = kitchenPrintRef.current?.innerHTML;
            if (kitchenHtml) {
              await printReceipt(kitchenHtml);
-             if (typeof cutPaper === 'function') await cutPaper();
            }
         }
         setKitchenOnlySale(null);
@@ -885,7 +887,7 @@ export default function RestaurantPosPage() {
         <div className="bg-white dark:bg-[#1a1b1e] rounded-2xl px-4 py-2.5 mb-3.5 border border-gray-300 dark:border-[#2e3035] shadow-sm flex items-center justify-between shrink-0 opacity-100 gap-3">
           <div className="flex items-center gap-3 shrink-0">
             <button
-              onClick={() => window.location.hash = '#/'}
+              onClick={() => window.location.href = '/'}
               className="h-8.5 w-8.5 flex items-center justify-center bg-gray-100 dark:bg-[#2e3035] border border-gray-300 dark:border-[#2e3035] rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer text-gray-900 dark:text-slate-100 opacity-100"
               title="Back to Dashboard"
             >

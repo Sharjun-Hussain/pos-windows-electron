@@ -691,7 +691,7 @@ export default function SalesByProductPage() {
                 variant="outline"
                 size="icon"
                 className="border-border hover:border-emerald-200 hover:bg-emerald-50 h-9 w-9 rounded-lg"
-                onClick={() => fetchData(pagination.page)}
+                onClick={() => fetchData()}
                 disabled={isLoading}
               >
                 <RefreshCw

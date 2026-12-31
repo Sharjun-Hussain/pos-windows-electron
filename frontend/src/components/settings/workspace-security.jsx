@@ -616,7 +616,7 @@ export function WorkspaceSecuritySettings() {
             type="button"
             variant="default"
             size="sm"
-            onClick={() => router.push("/profile#profile-security")}
+            onClick={() => router.push("/profile?tab=security")}
             className={saveButtonCls}
           >
             <span>{t("security.open_my_profile") || "Open My Profile"}</span>

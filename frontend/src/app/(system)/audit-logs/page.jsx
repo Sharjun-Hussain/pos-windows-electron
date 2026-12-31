@@ -19,13 +19,13 @@ import { format } from "@/lib/date-utils";
 import { toast } from 'sonner';
 import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { canPlatform, PLATFORM } from "@/lib/platform";
 
 export default function AuditLogsPage() {
   const { data: session } = useSession();
-  // Master users (master organization or Super Admin role) keep the global
-  // cross-org view. Every other organization sees ONLY its own audit history.
-  const isMasterView = session?.user?.organization?.is_master === true ||
-    (Array.isArray(session?.user?.roles) && session.user.roles.some((r) => r?.name === 'Super Admin'));
+  // Super Admins and admin team members with the activity log see every
+  // organization. Everyone else sees ONLY their own audit history.
+  const isMasterView = canPlatform(session, PLATFORM.AUDIT);
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedLog, setSelectedLog] = useState(null);

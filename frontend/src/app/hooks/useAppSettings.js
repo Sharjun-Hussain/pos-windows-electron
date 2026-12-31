@@ -1,6 +1,7 @@
 import { useSettings } from "./swr/useSettings";
 import { useMemo, useEffect } from "react";
 import { format } from "@/lib/date-utils";
+import { canOpen, canUse } from "@/lib/planAccess";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
 export function useAppSettings() {
@@ -156,6 +157,9 @@ export function useAppSettings() {
 
     return {
         ...appSettings,
+        // New plans answer from the plan; old plans get `before` back.
+        can: (keys, before) => canUse(appSettings.capabilities, keys, before),
+        canOpen: (url, before) => canOpen(appSettings.capabilities, url, before),
         isLoading,
         useModularSettings,
         formatCurrency,

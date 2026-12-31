@@ -8,18 +8,9 @@ import {
   ArrowLeft, Home, Settings, Users, Package,
   ShoppingCart, Calculator, LayoutDashboard,
   Plus, Monitor, PlusCircle, Tag, Wallet,
-  UserPlus, Truck, Sun, Moon, Maximize, Minimize,
+  UserPlus,
   Store, LayoutGrid
 } from "lucide-react";
-import { useThemeTransition } from "@/hooks/use-theme-transition";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -29,16 +20,13 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import ZoomControl from "@/components/common/ZoomControl";
 
 import { useBreadcrumbStore } from "@/store/useBreadcrumbStore";
 import { useNavigationStore } from "@/store/useNavigationStore";
-import { useFullscreen } from "@/hooks/use-fullscreen";
+import { NEW_DASHBOARD_PATH } from "@/lib/dashboard-version";
 import { cn } from "@/lib/utils";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useAppSettings } from "@/app/hooks/useAppSettings";
-import { NotificationDropdown } from "@/components/notifications/NotificationDropdown";
-import { UserWorkspaceMenu } from "@/components/navigation/UserWorkspaceMenu";
+import { TopbarActions } from "@/components/navigation/TopbarActions";
+import css from "@/components/navigation/topbar.module.css";
 
 export function SystemBreadcrumb() {
   const pathname = usePathname();
@@ -48,10 +36,6 @@ export function SystemBreadcrumb() {
   const [showBackButton, setShowBackButton] = useState(false);
   const { breadcrumbs } = useBreadcrumbStore();
   const { getBackPath } = useNavigationStore();
-  const { theme, toggleTheme } = useThemeTransition();
-  const { isFullscreen, toggleFullscreen } = useFullscreen();
-  const { business } = useAppSettings();
-
   const getSegmentIcon = (segment) => {
     const iconCls = "h-3.5 w-3.5 opacity-60";
     switch (segment.toLowerCase()) {
@@ -89,7 +73,7 @@ export function SystemBreadcrumb() {
     const items = [];
 
     items.push(
-      <BreadcrumbItem key="home">
+      <BreadcrumbItem key="home" className="hidden sm:inline-flex">
         <BreadcrumbLink asChild>
           <Link href="/" className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors">
             <Home className="h-3.5 w-3.5 opacity-60" />
@@ -99,7 +83,7 @@ export function SystemBreadcrumb() {
       </BreadcrumbItem>
     );
 
-    if (pathSegments.length > 0) items.push(<BreadcrumbSeparator key="sep-home" />);
+    if (pathSegments.length > 0) items.push(<BreadcrumbSeparator key="sep-home" className="hidden sm:block" />);
 
     pathSegments.forEach((segment, index) => {
       let href = "/" + pathSegments.slice(0, index + 1).join("/");
@@ -124,7 +108,7 @@ export function SystemBreadcrumb() {
       }
 
       items.push(
-        <BreadcrumbItem key={href}>
+        <BreadcrumbItem key={href} className={isLast ? "min-w-0" : "hidden sm:inline-flex"}>
           {!isLast ? (
             <BreadcrumbLink asChild>
               <Link href={href} className="flex items-center gap-1.5 hover:text-emerald-600 transition-colors">
@@ -133,15 +117,15 @@ export function SystemBreadcrumb() {
               </Link>
             </BreadcrumbLink>
           ) : (
-            <BreadcrumbPage className="flex items-center gap-1.5 font-semibold text-foreground">
+            <BreadcrumbPage className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
               {icon}
-              <span className="text-[13px]">{formattedName}</span>
+              <span className="truncate text-sm sm:text-[13px]">{formattedName}</span>
             </BreadcrumbPage>
           )}
         </BreadcrumbItem>
       );
 
-      if (!isLast) items.push(<BreadcrumbSeparator key={`sep-${href}`} />);
+      if (!isLast) items.push(<BreadcrumbSeparator key={`sep-${href}`} className="hidden sm:block" />);
     });
 
     setBreadcrumbItems(items);
@@ -149,12 +133,14 @@ export function SystemBreadcrumb() {
 
   const renderHeader = (content) => (
     <header className="sticky top-0 z-30 w-full border-b bg-background/95 backdrop-blur-md">
-      <div className="flex h-14 items-center gap-4 px-6">
-        <div className="flex items-center">
+      <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-5">
+        <div className="flex shrink-0 items-center">
           {showBackButton && (
             <Button
               variant="ghost"
-              size="sm"
+              size="icon"
+              aria-label="Go back"
+              title="Go back"
               onClick={() => {
                 // 1. Try to go back using stored history
                 const backPath = getBackPath();
@@ -197,15 +183,14 @@ export function SystemBreadcrumb() {
                   router.push("/");
                 }
               }}
-              className="h-8 px-2 text-muted-foreground hover:text-foreground"
+              className={cn(css.back, "size-9 text-muted-foreground hover:text-foreground")}
             >
-              <ArrowLeft className="h-4 w-4 mr-1.5" />
-              <span className="text-xs font-medium">Back</span>
+              <ArrowLeft className="size-4" />
             </Button>
           )}
         </div>
 
-        <div className="flex-1">
+        <div className="min-w-0 flex-1 overflow-hidden">
           <Breadcrumb>
             <BreadcrumbList className="flex-nowrap">
               {content}
@@ -213,85 +198,12 @@ export function SystemBreadcrumb() {
           </Breadcrumb>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Quick Actions Actions */}
-          <div className="hidden lg:flex items-center gap-2 mr-2">
-            <Button variant="outline" size="sm" asChild className="h-8 text-xs font-semibold gap-2">
-              <Link href="/pos">
-                <Monitor className="h-3.5 w-3.5 text-emerald-600" />
-                <span>POS Hub</span>
-              </Link>
-            </Button>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" className="h-8 text-xs font-semibold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white border-none">
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Quick Action</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 overflow-hidden">
-                <DropdownMenuLabel className="text-xs font-bold text-muted-foreground uppercase tracking-tight px-3 py-2 animate-in fade-in slide-in-from-left-2 duration-300" style={{ animationFillMode: "both", animationDelay: "0ms" }}>
-                  Create New
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator className="animate-in fade-in duration-300" style={{ animationFillMode: "both", animationDelay: "20ms" }} />
-                
-                {[
-                  { href: "/pos", icon: ShoppingCart, iconColor: "text-emerald-600", label: "New Sale", sep: true },
-                  business?.daraz_enabled ? { href: "/daraz", icon: Store, iconColor: "text-orange-500", label: "Daraz Sale", sep: true } : null,
-                  { href: "/products/new", icon: PlusCircle, iconColor: "text-blue-500", label: "New Product", sep: false },
-                  { href: "/brand", icon: Tag, iconColor: "text-indigo-500", label: "New Brand", sep: false },
-                  { href: "/expenses/new", icon: Wallet, iconColor: "text-emerald-500", label: "New Expense", sep: false },
-                  { href: "/customers", icon: UserPlus, iconColor: "text-orange-500", label: "New Customer", sep: false }
-                ].filter(Boolean).map((item, index) => {
-                  const delayBase = (index + 1) * 30 + 10;
-                  return (
-                    <div key={item.href}>
-                      <DropdownMenuItem asChild className="cursor-pointer animate-in fade-in slide-in-from-left-2 duration-300" style={{ animationFillMode: "both", animationDelay: `${delayBase}ms` }}>
-                        <Link href={item.href} className="flex items-center gap-2">
-                          <item.icon className={cn("h-4 w-4", item.iconColor)} />
-                          <span>{item.label}</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      {item.sep && <DropdownMenuSeparator className="animate-in fade-in duration-300" style={{ animationFillMode: "both", animationDelay: `${delayBase + 15}ms` }} />}
-                    </div>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-
-          <NotificationDropdown session={session} />
-
-          <ZoomControl className="h-8 border-none bg-transparent hover:bg-accent" />
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            className="h-8 w-8 text-muted-foreground"
-          >
-            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleFullscreen}
-            className="h-8 w-8 text-muted-foreground hidden sm:flex"
-          >
-            {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-          </Button>
-
-          <div className="h-4 w-px bg-border mx-1" />
-
-          {/* User Workspace & Profile Switcher */}
-          <UserWorkspaceMenu />
-        </div>
+        <TopbarActions />
       </div>
     </header>
   );
 
+  if (pathname === NEW_DASHBOARD_PATH) return null;
   if (breadcrumbItems.length === 0 && pathname !== "/dashboard") return null;
   return renderHeader(breadcrumbItems);
 }

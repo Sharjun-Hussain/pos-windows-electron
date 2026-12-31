@@ -5,6 +5,22 @@ import { useEffect, useRef } from "react";
 import { useSettings } from "@/app/hooks/swr/useSettings";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
+const SHOP_THEME_KEY = "shop-theme-applied";
+const readShopTheme = () => {
+  try {
+    return localStorage.getItem(SHOP_THEME_KEY);
+  } catch {
+    return null;
+  }
+};
+const saveShopTheme = (theme) => {
+  try {
+    localStorage.setItem(SHOP_THEME_KEY, theme);
+  } catch {
+    /* storage is blocked: the shop theme is applied again on the next load */
+  }
+};
+
 export function GlobalSettingsObserver() {
   const { useModularSettings } = useSettings();
   const { data: response } = useModularSettings("general");
@@ -34,10 +50,13 @@ export function GlobalSettingsObserver() {
         const { theme, fontSize } = generalData.interface;
 
         // Sync Theme: Only if the server theme has actually changed
-        // since we last applied it, to avoid "fighting" with local UI state.
+        // since this browser last applied it. Remembered across reloads, so
+        // a person's own dark/light choice is not undone by a refresh.
+        lastServerTheme.current ??= readShopTheme();
         if (theme && theme !== lastServerTheme.current) {
           setTheme(theme);
           lastServerTheme.current = theme;
+          saveShopTheme(theme);
         }
 
         // Sync Font Size

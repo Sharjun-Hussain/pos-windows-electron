@@ -1,7 +1,7 @@
 "use client";
 import { pageTitle } from "@/config/brand";
 
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, startTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useSession } from "next-auth/react";
@@ -33,7 +33,7 @@ import { Separator } from "@/components/ui/separator";
 
 import { db, getActiveQueueCount } from "@/lib/indexedDB/db";
 import { usePosData } from "./hooks/usePosData";
-import { usePosCart } from "./hooks/usePosCart";
+import { getModifierKey, usePosCart } from "./hooks/usePosCart";
 import { usePosActions } from "./hooks/usePosActions";
 import { useHardware } from "./hooks/useHardware";
 import {
@@ -88,7 +88,7 @@ export default function ClassicPosPage() {
   const { 
     receipt: receiptSettings, setReceiptSettings, 
     business: localBusiness, setBusinessSettings, 
-    setGeneralSettings,
+    general: storeGeneral, setGeneralSettings,
     session: localSession, setSession: setLocalSession
   } = useSettingsStore();
 
@@ -167,6 +167,9 @@ export default function ClassicPosPage() {
   const [selectedCartIndex, setSelectedCartIndex] = useState(-1);
   const selectedIndexRef = useRef(-1);
   const cartRef = useRef([]);
+  const searchRef = useRef(null);
+  const printRef = useRef(null);
+  const cartContainerRef = useRef(null);
 
   useEffect(() => {
     cartRef.current = state.cart;
@@ -390,6 +393,9 @@ export default function ClassicPosPage() {
   const handleAddToCart = useCallback(async (rawItem, quantity = 1, skipBatchCheck = false, skipStockWarning = false) => {
     let item = { ...rawItem };
     const vId = item.variantId || item.id;
+    // Must match the line id built by ADD_ITEM in usePosCart, or the temporary
+    // line stays in the cart and the customer is charged twice.
+    const pendingLineId = `${vId}_pending_${getModifierKey(item.modifiers)}`;
 
     // --- 1. LOCAL BATCH LOOKUP (NEAR INSTANT) ---
     let localBatches = item.batches || [];
@@ -449,7 +455,7 @@ export default function ClassicPosPage() {
       
       // If we had a pending item, we should remove it before showing warning
       if (!skipBatchCheck && vId) {
-        dispatch({ type: "REMOVE_ITEM", payload: `${vId}_pending` });
+        dispatch({ type: "REMOVE_ITEM", payload: pendingLineId });
       }
       
       setAvailableBatches(positiveBatches);
@@ -479,7 +485,7 @@ export default function ClassicPosPage() {
 
         if (shouldShowSelector) {
           // If we had a pending item, we should remove it before showing selector
-          dispatch({ type: "REMOVE_ITEM", payload: `${vId}_pending` });
+          dispatch({ type: "REMOVE_ITEM", payload: pendingLineId });
           setAvailableBatches(localBatches);
           setItemPendingBatch({ item, quantity });
           setIsBatchSelectorOpen(true);
@@ -498,7 +504,7 @@ export default function ClassicPosPage() {
     // Note: If we had a pending item, ADD_ITEM with the real batchId will either increment 
     // or create a new row. We need to clear the 'pending' one if it exists.
     if (!skipBatchCheck && vId) {
-      dispatch({ type: "REMOVE_ITEM", payload: `${vId}_pending` });
+      dispatch({ type: "REMOVE_ITEM", payload: pendingLineId });
     }
 
     dispatch({
@@ -1011,7 +1017,7 @@ export default function ClassicPosPage() {
                           </div>
                           <div className="text-right">
                             <div className={cn("text-sm font-bold tracking-tighter", idx === selectedIndex ? "text-black" : "text-emerald-600 dark:text-emerald-400")}>
-                              {storeState.general?.localization?.currency || 'LKR'} {(Number(state.isWholesale ? item.wholesalePrice : item.retailPrice) || 0).toFixed(2)}
+                              {storeGeneral?.localization?.currency || 'LKR'} {(Number(state.isWholesale ? item.wholesalePrice : item.retailPrice) || 0).toFixed(2)}
                             </div>
                             <div className={cn("text-[9px] font-medium flex items-center justify-end gap-1", idx === selectedIndex ? "text-black/60" : "text-muted-foreground")}>
                               <span>AVL: {item.stock || 0} {item.unit || 'pcs'}</span>
@@ -1274,7 +1280,7 @@ export default function ClassicPosPage() {
             <div className="bg-emerald-600 dark:bg-emerald-700 text-white p-4 rounded-xl shadow-lg mb-2 border border-emerald-500/20">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-base font-bold opacity-80">Net Payable</span>
-                <span className="text-base font-bold bg-black/20 px-2 py-0.5 rounded">{storeState.general?.localization?.currency || 'LKR'}</span>
+                <span className="text-base font-bold bg-black/20 px-2 py-0.5 rounded">{storeGeneral?.localization?.currency || 'LKR'}</span>
               </div>
               <div className="text-5xl font-black text-right tracking-tighter drop-shadow-md">
                 {netBill.toFixed(2)}

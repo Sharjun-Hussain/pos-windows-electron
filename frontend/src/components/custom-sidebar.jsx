@@ -21,16 +21,16 @@ import {
   FileText,
   FolderKanban,
   Frame,
+  Gem,
   Globe,
   Hammer,
   History,
   Home,
   Layers,
   LayoutDashboard,
+  Lock,
   LayoutGrid,
-  LifeBuoy,
   Lightbulb,
-  LogOut,
   Menu,
   MessageCircle,
   MessageSquare,
@@ -65,6 +65,7 @@ import {
   UserPlus,
   Users,
   Wallet,
+  Wrench,
   X,
   Zap,
 } from "lucide-react";
@@ -75,8 +76,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { useAppSettings } from "@/app/hooks/useAppSettings";
 import {
   DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -86,22 +85,62 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { BRAND } from "@/config/brand";
+import { NEW_DASHBOARD_PATH } from "@/lib/dashboard-version";
+import { customModule } from "@/lib/moduleOverrides";
+import { canOpen, canUse } from "@/lib/planAccess";
 import { usePermission } from "@/hooks/use-permission";
 import { useTranslation } from "@/hooks/useTranslation";
-import { handleAppLogout } from "@/lib/authUtils";
+import {
+  AccountFace,
+  AccountMenuContent,
+} from "@/components/navigation/UserWorkspaceMenu";
+import css from "@/components/navigation/sidebar.module.css";
+import { usePageListStore } from "@/store/usePageListStore";
 import { PERMISSIONS } from "@/lib/permissions";
 import { cn, getImageUrl } from "@/lib/utils";
+import { useGoldEnabled } from "@/components/gold/gold-api";
+
+// One colour for "you are here", the same green as the main buttons.
+const HERE = "bg-emerald-700 text-white";
+const HERE_SOFT =
+  "bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300";
+
+/** "OPERATIONS" reads better as "Operations". */
+const groupName = (name) =>
+  name === name.toUpperCase()
+    ? name.charAt(0) + name.slice(1).toLowerCase()
+    : name;
 
 export function CustomSidebar() {
-  const pathname = usePathname();
+  const currentPath = usePathname();
+  // The new dashboard is the same "Dashboard" entry as `/`.
+  const pathname = currentPath === NEW_DASHBOARD_PATH ? "/" : currentPath;
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session } = useSession();
   const { hasPermission, hasAnyPermission } = usePermission();
   const { business, general, capabilities } = useAppSettings();
+  // Backend goldAccess allows capability `gold_trading` OR the org's
+  // `gold_shop` settings flag — the menu must match both, not just capability.
+  const goldEnabled = useGoldEnabled(capabilities, {
+    canView: hasPermission(PERMISSIONS.GOLD_VIEW),
+  });
   const isV2 =
     capabilities?.mode === "v2" || business?.capability_mode === "v2";
   const { t } = useTranslation();
+  const businessTypeLower = (
+    business?.business_type ||
+    session?.user?.organization?.business_type ||
+    ""
+  ).toLowerCase();
+  const isGoldIndustry =
+    capabilities?.industry?.key === "jewelry" ||
+    businessTypeLower.includes("jewel") ||
+    businessTypeLower.includes("gold");
+  // Focused workspace for pure gold/jewelry orgs: hide duplicate retail
+  // Inventory / Sales / Purchases trees while keeping Customers & Suppliers
+  // accessible inside Gold Shop. Non-gold and hybrid/master orgs stay intact.
+  const isGoldOnly = goldEnabled && isGoldIndustry && !business?.is_master;
   const isRestaurant = isV2
     ? Boolean(
         capabilities?.features?.restaurant_pos ||
@@ -142,12 +181,12 @@ export function CustomSidebar() {
     branchName: session?.user?.branches?.[0]?.name || "Main Branch",
   };
 
-  const getProfileAvatar = () => {
-    return (
-      getImageUrl(user.avatar) ||
-      `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name)}`
-    );
-  };
+
+  // Industry menus. On a new plan the plan decides, so all of them are offered
+  // to isModuleEnabled below, which drops the ones the customer does not have.
+  const byPlan = Boolean(capabilities?.access);
+  const kitchenMenus = byPlan || isRestaurant;
+  const factoryMenus = byPlan || isManufacturing;
 
   const sidebarData = {
     primary: [
@@ -158,13 +197,109 @@ export function CustomSidebar() {
         requiredPermission: null,
         moduleKey: "dashboard_kpi_live",
       },
-      {
-        title: t("sidebar.inventory"),
-        url: "/products",
-        icon: Boxes,
-        requiredPermission: PERMISSIONS.PRODUCT_VIEW,
-        moduleKey: "inventory_basic",
-        items: [
+      // Gold Shop — capability-enabled orgs AND settings-enabled orgs
+      ...(goldEnabled
+        ? [
+            {
+              title: "Gold Shop",
+              url: "/gold",
+              icon: Gem,
+              requiredPermission: PERMISSIONS.GOLD_VIEW,
+              items: [
+                {
+                  title: "POS",
+                  url: "/pos",
+                  icon: Monitor,
+                  requiredPermission: PERMISSIONS.GOLD_MANAGE,
+                  group: null,
+                },
+                {
+                  title: "Gold Rates",
+                  url: "/gold/rates",
+                  icon: Banknote,
+                  requiredPermission: PERMISSIONS.GOLD_VIEW,
+                  group: null,
+                },
+                {
+                  title: "Sales & Locks",
+                  url: "/gold/sales",
+                  icon: ShoppingCart,
+                  requiredPermission: PERMISSIONS.GOLD_VIEW,
+                  group: null,
+                },
+                {
+                  title: "Purchases & Melt",
+                  url: "/gold/purchases",
+                  icon: PackageCheck,
+                  requiredPermission: PERMISSIONS.GOLD_VIEW,
+                  group: null,
+                },
+                {
+                  title: "Gold Stock",
+                  url: "/gold/stock",
+                  icon: Boxes,
+                  requiredPermission: PERMISSIONS.GOLD_VIEW,
+                  group: null,
+                },
+                {
+                  title: "Credit / Loans",
+                  url: "/gold/credit",
+                  icon: Wallet,
+                  requiredPermission: PERMISSIONS.GOLD_VIEW,
+                  group: null,
+                },
+                {
+                  title: "Jobs & Repairs",
+                  url: "/gold/jobs",
+                  icon: Wrench,
+                  requiredPermission: PERMISSIONS.GOLD_VIEW,
+                  group: null,
+                },
+                {
+                  title: "Gold Approvals",
+                  url: "/gold/approvals",
+                  icon: ClipboardList,
+                  requiredPermission: PERMISSIONS.GOLD_VIEW,
+                  group: null,
+                },
+                {
+                  title: "Gold Reports",
+                  url: "/gold/reports",
+                  icon: BarChart3,
+                  requiredPermission: PERMISSIONS.GOLD_VIEW,
+                  group: null,
+                },
+                ...(isGoldOnly
+                  ? [
+                      {
+                        title: t("sidebar.customers"),
+                        url: "/customers",
+                        icon: Users,
+                        requiredPermission: PERMISSIONS.CUSTOMER_VIEW,
+                        group: "Contacts",
+                      },
+                      {
+                        title: t("sidebar.suppliers"),
+                        url: "/purchase/suppliers",
+                        icon: Truck,
+                        requiredPermission: PERMISSIONS.SUPPLIER_VIEW,
+                        group: "Contacts",
+                      },
+                    ]
+                  : []),
+              ],
+            },
+          ]
+        : []),
+      ...(!isGoldOnly
+        ? [
+            {
+              title: t("sidebar.inventory"),
+              url: "/products",
+              icon: Boxes,
+              requiredPermission: PERMISSIONS.PRODUCT_VIEW,
+              moduleKey: "inventory_basic",
+              items: [
           {
             title: t("sidebar.products"),
             url: "/products",
@@ -205,11 +340,12 @@ export function CustomSidebar() {
             moduleKey: "inventory_basic",
             group: "CLASSIFICATION",
           },
-          ...(isRestaurant
+          ...(kitchenMenus
             ? [
                 {
                   title: "Modifiers & Add-ons",
                   url: "/modifiers",
+                        planKey: "restaurant_pos",
                   icon: Layers,
                   requiredPermission: PERMISSIONS.PRODUCT_VIEW,
                   moduleKey: "inventory_basic",
@@ -288,7 +424,7 @@ export function CustomSidebar() {
         ],
       },
       // Manufacturing / Production Section — plan-gated via inventory_raw_material
-      ...(isManufacturing || isRestaurant
+      ...(factoryMenus || kitchenMenus
         ? [
             {
               title: t("sidebar.production") || "Production",
@@ -304,7 +440,7 @@ export function CustomSidebar() {
                   requiredPermission: PERMISSIONS.PRODUCTION_VIEW,
                   moduleKey: "inventory_raw_material",
                 },
-                ...(isManufacturing
+                ...(factoryMenus
                   ? [
                       {
                         title:
@@ -316,7 +452,7 @@ export function CustomSidebar() {
                       },
                     ]
                   : []),
-                ...(isManufacturing
+                ...(factoryMenus
                   ? [
                       {
                         title: t("sidebar.raw_materials") || "Raw Materials",
@@ -327,7 +463,7 @@ export function CustomSidebar() {
                       },
                     ]
                   : []),
-                ...(isManufacturing
+                ...(factoryMenus
                   ? [
                       {
                         title:
@@ -340,7 +476,7 @@ export function CustomSidebar() {
                       },
                     ]
                   : []),
-                ...(isManufacturing
+                ...(factoryMenus
                   ? [
                       {
                         title: t("sidebar.wastage_log") || "Wastage Log",
@@ -374,7 +510,7 @@ export function CustomSidebar() {
             moduleKey: "pos_billing",
             group: "Retail & POS",
           },
-          ...(isRestaurant
+          ...(kitchenMenus
             ? [
                 {
                   title: t("sidebar.floor_plan") || "Floor Plan (Tables)",
@@ -543,6 +679,8 @@ export function CustomSidebar() {
           },
         ],
       },
+          ]
+        : []),
       // Expenses — standalone module kept in the main sidebar for every org
       // (basic orgs: only entry point; accounting orgs: quick shortcut).
       // Same pattern as other parents here: the parent always renders and the
@@ -661,6 +799,81 @@ export function CustomSidebar() {
           },
         ],
       },
+      // Unified Apps & Integrations Section (Shopify style SaaS structure)
+      {
+        title: t("sidebar.apps") || "Apps",
+        url: "/apps",
+        icon: Layers,
+        requiredPermission: null,
+        items: [
+          {
+            title: "App Marketplace",
+            url: "/apps",
+            icon: LayoutGrid,
+            requiredPermission: null,
+          },
+          ...(business?.textlk_enabled
+            ? [
+                {
+                  title: t("sidebar.textlk_sms") || "Text.lk SMS",
+                  url: "/apps/text-lk",
+                  icon: Zap,
+                  requiredPermission: null,
+                },
+              ]
+            : []),
+          ...(business?.shopify_enabled
+            ? [
+                {
+                  title: t("sidebar.shopify") || "Shopify",
+                  url: "/integrations/shopify",
+                  icon: Monitor,
+                  requiredPermission: [PERMISSIONS.SHOPIFY_VIEW, PERMISSIONS.SETTINGS_MANAGE],
+                },
+              ]
+            : []),
+          ...(business?.woocommerce_enabled
+            ? [
+                {
+                  title: "WooCommerce",
+                  url: "/integrations/woocommerce",
+                  icon: Store,
+                  requiredPermission: PERMISSIONS.SETTINGS_MANAGE,
+                },
+              ]
+            : []),
+          ...(business?.daraz_enabled
+            ? [
+                {
+                  title: t("sidebar.daraz") || "Daraz",
+                  url: "/integrations/daraz",
+                  icon: Store,
+                  requiredPermission: PERMISSIONS.SETTINGS_MANAGE,
+                },
+              ]
+            : []),
+          ...(business?.post_office_enabled
+            ? [
+                {
+                  title: t("sidebar.post_office") || "Post Office",
+                  url: "/post-office",
+                  icon: Store,
+                  requiredPermission: PERMISSIONS.SETTINGS_MANAGE,
+                },
+              ]
+            : []),
+          ...(business?.custom_ecommerce_enabled
+            ? [
+                {
+                  title: t("sidebar.custom_ecommerce") || "Custom E-Commerce",
+                  url: "/integrations/custom-ecommerce",
+                  icon: Store,
+                  requiredPermission: PERMISSIONS.SETTINGS_MANAGE,
+                },
+              ]
+            : []),
+        ],
+      },
       // System Settings — always last
       {
         title: t("sidebar.system"),
@@ -682,34 +895,10 @@ export function CustomSidebar() {
               PERMISSIONS.SETTINGS_GENERAL,
             ],
           },
-          // Master-only items — hidden from all tenant organizations
-          {
-            title: t("sidebar.business_profiles"),
-            url: "/organizations",
-            icon: Building,
-            requiredPermission: PERMISSIONS.ORG_VIEW,
-            isMasterOnly: true,
-            hideOnWhiteLabel: true,
-          },
-          /* {
-            title: "Subscription Plans",
-            url: "/super-admin/plans",
-            icon: Sparkles,
-            requiredPermission: [PERMISSIONS.PLAN_VIEW, PERMISSIONS.ORG_VIEW],
-            isMasterOnly: true,
-            hideOnWhiteLabel: true,
-          },
-          {
-            title: t("sidebar.support_inbox") || "Support Inbox",
-            url: "/admin/support",
-            icon: LifeBuoy,
-            requiredPermission: null,
-            isMasterOnly: true,
-            hideOnWhiteLabel: true,
-          }, */
           {
             title: t("sidebar.branch_hierarchy"),
             url: "/branches",
+            planKey: "multi_location",
             icon: Network,
             requiredPermission: PERMISSIONS.BRANCH_VIEW,
             moduleKey: "multi_location",
@@ -755,6 +944,13 @@ export function CustomSidebar() {
   };
 
   const isModuleEnabled = (itemOrKey) => {
+    // New plans: the page decides, so a menu link never leads to a refusal.
+    if (capabilities?.access && typeof itemOrKey === "object") {
+      return itemOrKey.planKey
+        ? canUse(capabilities, itemOrKey.planKey)
+        : canOpen(capabilities, itemOrKey.url);
+    }
+
     const moduleKey =
       typeof itemOrKey === "string" ? itemOrKey : itemOrKey?.moduleKey;
     if (!moduleKey) return true;
@@ -818,25 +1014,8 @@ export function CustomSidebar() {
     }
 
     // 1. Check Overrides (highest priority for per-org customization)
-    // Tolerates: array (['pos_billing']), {modules: [...]}, or map ({pos_billing: true})
-    const rawOverrides = business?.module_overrides;
-    if (rawOverrides) {
-      if (Array.isArray(rawOverrides)) {
-        if (
-          rawOverrides.includes(moduleKey) ||
-          rawOverrides.includes("all_features")
-        )
-          return true;
-      } else if (Array.isArray(rawOverrides.modules)) {
-        if (
-          rawOverrides.modules.includes(moduleKey) ||
-          rawOverrides.modules.includes("all_features")
-        )
-          return true;
-      } else if (rawOverrides[moduleKey] !== undefined) {
-        return !!rawOverrides[moduleKey];
-      }
-    }
+    const custom = customModule(business?.module_overrides, moduleKey);
+    if (custom !== undefined) return custom;
 
     // 2. Check Plan features (primary path)
     const planFeatures = business?.plan?.features || [];
@@ -927,7 +1106,11 @@ export function CustomSidebar() {
           return null;
 
         // Check module availability for parent item
-        if ((item.moduleKey || item.anyOfModules) && !isModuleEnabled(item))
+        // (on a new plan a group shows when anything inside it does)
+        if (
+          (byPlan ? !item.items : item.moduleKey || item.anyOfModules) &&
+          !isModuleEnabled(item)
+        )
           return null;
 
         if (item.items) {
@@ -949,7 +1132,7 @@ export function CustomSidebar() {
 
             // Check module availability for sub-item
             if (
-              (subItem.moduleKey || subItem.anyOfModules) &&
+              (byPlan || subItem.moduleKey || subItem.anyOfModules) &&
               !isModuleEnabled(subItem)
             )
               return false;
@@ -960,10 +1143,8 @@ export function CustomSidebar() {
             }
             return hasPermission(subItem.requiredPermission);
           });
-          if (filteredSubItems.length === 0) {
-            if (item.url === "/apps") return null;
-            return { ...item, items: null };
-          }
+          if (filteredSubItems.length === 0)
+            return byPlan ? null : { ...item, items: null };
           return { ...item, items: filteredSubItems };
         }
 
@@ -977,6 +1158,18 @@ export function CustomSidebar() {
   };
 
   const filteredPrimary = filterItems(sidebarData.primary);
+
+  // The search in the topbar offers exactly these pages.
+  const setPageList = usePageListStore((state) => state.setSections);
+  const pageList = filteredPrimary.map(({ title, url, icon, items }) => ({
+    title,
+    items: (items || [{ title, url, icon }])
+      .filter((item) => item.url)
+      .map((item) => ({ title: item.title, url: item.url, icon: item.icon })),
+  }));
+  const pageListKey = JSON.stringify(pageList);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key stands for the list
+  useEffect(() => setPageList(pageList), [pageListKey, setPageList]);
 
   const handleCategoryClick = (category) => {
     if (category.items) {
@@ -1031,11 +1224,23 @@ export function CustomSidebar() {
     };
   }, [pathname, router]);
 
+  // The one page of the whole menu that fits the address best.
+  const baseOf = (item) => item.url.split("?")[0];
+  const fits = (base) => pathname === base || pathname.startsWith(`${base}/`);
+  const basesOf = (item) => [item, ...(item.items || [])].map(baseOf);
+  const bestMatch =
+    filteredPrimary
+      .flatMap(basesOf)
+      .filter(fits)
+      .sort((a, b) => b.length - a.length)[0] || "";
+
   return (
     <>
       <button
+        type="button"
+        aria-label={isMobileSidebarOpen ? "Close menu" : "Open menu"}
         onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-        className="md:hidden fixed bottom-6 right-6 z-100 p-4 rounded-full bg-emerald-600 text-white shadow-xl hover:scale-105 active:scale-95 transition-transform"
+        className="md:hidden fixed bottom-6 right-6 z-100 p-4 rounded-full bg-emerald-700 text-white shadow-xl hover:scale-105 active:scale-95 transition-transform"
       >
         {isMobileSidebarOpen ? (
           <X className="size-6" />
@@ -1067,73 +1272,23 @@ export function CustomSidebar() {
           id="sidebar-main"
           className={cn(
             "flex flex-col items-center py-6 bg-(--sidebar-bg-custom) border-r border-sidebar-border/40 z-50 relative pointer-events-auto shrink-0 transition-all duration-500 ease-in-out",
-            isCollapsed ? "w-20" : "w-30",
+            isCollapsed ? "w-18" : "w-24",
           )}
         >
-          <div className="mb-8 flex shrink-0 px-4">
+          <div className="mb-6 flex shrink-0 px-4">
             <img
-              src={BRAND.logo}
+              src={BRAND.symbol}
               alt={BRAND.name}
-              className="h-10 w-auto object-contain rounded-xl"
+              className={cn("h-auto", isCollapsed ? "w-10" : "w-12")}
             />
           </div>
 
-          <nav className="flex-1 w-full  flex flex-col gap-1 overflow-y-auto thin-scrollbar items-center">
+          <nav aria-label="Main menu" className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto thin-scrollbar">
             {filteredPrimary.map((item) => {
-              // 1. Find all possible matches for this specific item and its sub-items
-              const matches = [];
-              const itemUrlBase = item.url.split("?")[0];
-              if (
-                pathname === itemUrlBase ||
-                pathname.startsWith(`${itemUrlBase}/`)
-              ) {
-                matches.push(itemUrlBase);
-              }
-              if (item.items) {
-                item.items.forEach((sub) => {
-                  const subUrlBase = sub.url.split("?")[0];
-                  if (
-                    pathname === subUrlBase ||
-                    pathname.startsWith(`${subUrlBase}/`)
-                  ) {
-                    matches.push(subUrlBase);
-                  }
-                });
-              }
-
-              // 2. Find the best (longest) match across the ENTIRE sidebar to ensure only one item is "Active"
-              // We compare the longest match for this item against the longest match possible in the whole sidebar
-              const thisItemLongestMatch =
-                matches.sort((a, b) => b.length - a.length)[0] || "";
-
-              const allPossibleMatches = filteredPrimary.flatMap((p) => {
-                const pMatches = [];
-                const pUrlBase = p.url.split("?")[0];
-                if (
-                  pathname === pUrlBase ||
-                  pathname.startsWith(`${pUrlBase}/`)
-                )
-                  pMatches.push(pUrlBase);
-                if (p.items) {
-                  p.items.forEach((s) => {
-                    const sUrlBase = s.url.split("?")[0];
-                    if (
-                      pathname === sUrlBase ||
-                      pathname.startsWith(`${sUrlBase}/`)
-                    )
-                      pMatches.push(sUrlBase);
-                  });
-                }
-                return pMatches;
-              });
-              const globalLongestMatch =
-                allPossibleMatches.sort((a, b) => b.length - a.length)[0] || "";
-
-              // An item is active only if its longest match is the best match overall
               const isActive =
-                thisItemLongestMatch !== "" &&
-                thisItemLongestMatch === globalLongestMatch;
-              const isSelected = activeCategory?.title === item.title;
+                bestMatch !== "" && basesOf(item).includes(bestMatch);
+              const isSelected =
+                isPanelOpen && activeCategory?.title === item.title;
 
               return (
                 <TooltipProvider key={item.title} delayDuration={0}>
@@ -1153,35 +1308,34 @@ export function CustomSidebar() {
                         onMouseEnter={() => {
                           if (item.url === "/") router.prefetch("/");
                         }}
+                        type="button"
+                        aria-label={item.title}
+                        aria-current={isActive ? "true" : undefined}
+                        aria-expanded={item.items ? isSelected : undefined}
                         className={cn(
-                          "w-16 group relative flex flex-col items-center justify-center py-3 px-1 transition-all duration-300 rounded-xl mb-1 outline-none",
-                          isActive
-                            ? "bg-emerald-500/10 text-emerald-600"
-                            : isSelected
-                              ? "text-emerald-600/70"
-                              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                          css.hot,
+                          "group relative flex w-full cursor-pointer flex-col items-center gap-1.5 py-2 outline-none",
                         )}
                       >
-                        <item.icon
+                        <span
                           className={cn(
-                            "size-6 transition-transform group-hover:scale-105",
-                            isCollapsed ? "" : "mb-1.5",
+                            "flex size-10 items-center justify-center rounded-xl transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-emerald-600",
                             isActive
-                              ? "text-emerald-600"
+                              ? HERE
                               : isSelected
-                                ? "text-emerald-600/70"
-                                : "text-muted-foreground group-hover:text-foreground",
+                                ? "bg-foreground/10 text-foreground"
+                                : "text-foreground/65 group-hover:bg-foreground/[0.07] group-hover:text-foreground",
                           )}
-                        />
+                        >
+                          <item.icon className="size-[22px]" strokeWidth={1.75} />
+                        </span>
                         {!isCollapsed && (
                           <span
                             className={cn(
-                              "text-[9px] font-bold text-center leading-none px-1 transition-all duration-300",
-                              isActive
-                                ? "text-emerald-600"
-                                : isSelected
-                                  ? "text-emerald-600/70"
-                                  : "text-muted-foreground group-hover:text-foreground transition-colors",
+                              "max-w-full truncate px-1 text-xs leading-4 transition-colors",
+                              isActive || isSelected
+                                ? "font-medium text-foreground"
+                                : "text-foreground/70 group-hover:text-foreground",
                             )}
                           >
                             {item.title}
@@ -1193,7 +1347,7 @@ export function CustomSidebar() {
                       <TooltipContent
                         side="right"
                         sideOffset={10}
-                        className="bg-emerald-600 text-white border-none font-bold text-[10px] uppercase tracking-wider px-3 py-1.5"
+                        className="px-3 py-1.5 text-[13px]"
                       >
                         {item.title}
                       </TooltipContent>
@@ -1204,75 +1358,22 @@ export function CustomSidebar() {
             })}
           </nav>
 
-          <div className="mt-auto pt-4 shrink-0 px-2 pb-6">
+          <div className="mt-auto shrink-0 px-2 pt-4 pb-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="relative h-10 w-10 outline-none group">
-                  <div className="size-full rounded-xl overflow-hidden border border-border group-hover:border-emerald-500/50 transition-all shadow-sm">
-                    <div className="size-full bg-muted flex items-center justify-center text-foreground text-xs font-bold">
-                      <img
-                        src={getProfileAvatar()}
-                        alt={user.name}
-                        className="size-full object-cover"
-                        onError={(e) => {
-                          e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`;
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-emerald-500 border-2 border-background z-10 shadow-sm" />
+                <button
+                  type="button"
+                  aria-label="Your account and workspaces"
+                  className="cursor-pointer rounded-full outline-none ring-offset-2 ring-offset-background transition-shadow hover:ring-2 hover:ring-emerald-600/50 focus-visible:ring-2 focus-visible:ring-emerald-600 data-[state=open]:ring-2 data-[state=open]:ring-emerald-600"
+                >
+                  <AccountFace className="size-10 text-sm" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
+              <AccountMenuContent
                 side="right"
                 sideOffset={20}
-                className="w-56 rounded-xl p-2 bg-card border border-border shadow-md"
-              >
-                <div className="px-2 py-3 border-b border-border mb-2">
-                  <p className="text-sm font-bold text-foreground truncate">
-                    {user.name}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground truncate mb-1">
-                    {user.email}
-                  </p>
-
-                  <div className="flex flex-col gap-1 mt-2 border-t border-border/50 pt-2">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-600 uppercase tracking-tight">
-                      <Building className="size-3" />
-                      {user.organizationName}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
-                      <Store className="size-3" />
-                      {user.branchName}
-                    </div>
-                  </div>
-                </div>
-
-                <DropdownMenuItem
-                  onClick={() => router.push("/profile")}
-                  className="cursor-pointer rounded-lg p-3 text-xs font-bold gap-3 text-foreground hover:bg-muted mb-1"
-                >
-                  <UserCircle className="h-4 w-4 text-muted-foreground" />
-                  {t("sidebar.profile")}
-                </DropdownMenuItem>
-
-                {/* <DropdownMenuItem
-                  onClick={() => router.push("/subscription")}
-                  className="cursor-pointer rounded-lg p-3 text-xs font-bold gap-3 text-foreground hover:bg-muted mb-1"
-                >
-                  <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  {t("sidebar.subscription") || "Subscription"}
-                </DropdownMenuItem> */}
-
-                <DropdownMenuItem
-                  onClick={() => handleAppLogout(session)}
-                  className="text-red-600 dark:text-red-500 focus:bg-red-50 focus:text-red-700 dark:focus:bg-red-500/10 dark:focus:text-red-400 cursor-pointer rounded-lg p-3 text-xs font-bold gap-3"
-                >
-                  <LogOut className="h-4 w-4" />
-                  {t("sidebar.logout")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
+                branch={user.branchName}
+              />
             </DropdownMenu>
           </div>
         </aside>
@@ -1287,13 +1388,26 @@ export function CustomSidebar() {
           )}
         >
           <div className="flex flex-col h-full py-6 px-5 w-64">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-bold text-foreground tracking-tight">
+            <div className="mb-5 flex items-center gap-3">
+              {activeCategory?.icon && (
+                <span
+                  key={activeCategory.title}
+                  className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-xl animate-in zoom-in-75 duration-300 motion-reduce:animate-none",
+                    HERE_SOFT,
+                  )}
+                >
+                  <activeCategory.icon className="size-5" strokeWidth={1.75} />
+                </span>
+              )}
+              <h2 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight text-foreground">
                 {activeCategory?.title}
               </h2>
               <button
+                type="button"
+                aria-label="Close this menu"
                 onClick={() => setIsPanelOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                className="cursor-pointer p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="size-4" />
               </button>
@@ -1302,30 +1416,6 @@ export function CustomSidebar() {
             <div className="flex-1 overflow-y-auto thin-scrollbar pr-1 -mx-2 px-2">
               <div className="space-y-4">
                 {(() => {
-                  const allPossibleMatches = filteredPrimary.flatMap((p) => {
-                    const pMatches = [];
-                    const pUrlBase = p.url.split("?")[0];
-                    if (
-                      pathname === pUrlBase ||
-                      pathname.startsWith(`${pUrlBase}/`)
-                    )
-                      pMatches.push(pUrlBase);
-                    if (p.items) {
-                      p.items.forEach((s) => {
-                        const sUrlBase = s.url.split("?")[0];
-                        if (
-                          pathname === sUrlBase ||
-                          pathname.startsWith(`${sUrlBase}/`)
-                        )
-                          pMatches.push(sUrlBase);
-                      });
-                    }
-                    return pMatches;
-                  });
-                  const globalLongestMatch =
-                    allPossibleMatches.sort((a, b) => b.length - a.length)[0] ||
-                    "";
-
                   // Group the items
                   const groupedItems = (activeCategory?.items || []).reduce(
                     (acc, sub) => {
@@ -1340,29 +1430,16 @@ export function CustomSidebar() {
                   let globalIndex = 0;
                   return Object.entries(groupedItems).map(([group, items]) => (
                     <div key={group} className="flex flex-col gap-1">
-                      {group !== "UNGROUPED" &&
-                        (() => {
-                          const idx = globalIndex++;
-                          return (
-                            <div
-                              className="px-3 pt-2 pb-1.5 animate-in slide-in-from-left-2 fade-in duration-300"
-                              style={{
-                                animationFillMode: "both",
-                                animationDelay: `${idx * 40}ms`,
-                              }}
-                            >
-                              <h3 className="text-xs font-semibold text-muted-foreground/80 mb-1.5">
-                                {group}
-                              </h3>
-                              <div className="h-px w-full bg-gradient-to-r from-transparent via-border/70 to-transparent" />
-                            </div>
-                          );
-                        })()}
+                      {group !== "UNGROUPED" && (
+                        <h3 className="px-3 pb-1 pt-2 text-[13px] font-normal text-muted-foreground">
+                          {groupName(group)}
+                        </h3>
+                      )}
                       {items.map((sub) => {
                         const idx = globalIndex++;
                         const subUrlBase = sub.url.split("?")[0];
                         let isActive =
-                          subUrlBase === globalLongestMatch &&
+                          subUrlBase === bestMatch &&
                           (pathname === subUrlBase ||
                             pathname.startsWith(`${subUrlBase}/`));
 
@@ -1405,29 +1482,32 @@ export function CustomSidebar() {
                               if (window.innerWidth < 1024)
                                 setIsPanelOpen(false);
                             }}
+                            aria-current={isActive ? "page" : undefined}
                             className={cn(
-                              "flex items-center h-10 px-3 rounded-xl transition-all duration-300 group animate-in slide-in-from-left-2 fade-in",
+                              css.hot,
+                              "group flex h-10 items-center gap-3 rounded-xl px-1.5 text-sm outline-none transition-colors animate-in fade-in slide-in-from-left-2 duration-300 motion-reduce:animate-none focus-visible:ring-2 focus-visible:ring-emerald-600",
                               isActive
-                                ? "bg-emerald-500/10 text-emerald-600 font-bold"
-                                : "text-foreground hover:bg-muted font-medium",
+                                ? cn(HERE_SOFT, "font-medium")
+                                : "text-foreground hover:bg-foreground/[0.04]",
                             )}
                             style={{
                               animationFillMode: "both",
-                              animationDelay: `${idx * 40}ms`,
-                              animationDuration: "300ms",
+                              animationDelay: `${Math.min(idx, 10) * 25}ms`,
                             }}
                           >
                             {sub.icon && (
-                              <sub.icon
+                              <span
                                 className={cn(
-                                  "size-4 mr-3 transition-transform group-hover:scale-110",
+                                  "flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors",
                                   isActive
-                                    ? "text-emerald-600"
-                                    : "text-muted-foreground group-hover:text-foreground",
+                                    ? "text-current"
+                                    : "text-foreground/65 group-hover:text-foreground",
                                 )}
-                              />
+                              >
+                                <sub.icon className="size-4" />
+                              </span>
                             )}
-                            <span className="text-[13px]">{sub.title}</span>
+                            <span className="truncate">{sub.title}</span>
                           </Link>
                         );
                       })}
@@ -1438,7 +1518,7 @@ export function CustomSidebar() {
             </div>
 
             {/* Business Name Branding */}
-            <div className="mt-auto pt-6 border-t border-border flex items-center gap-3">
+            <div className="mt-auto flex items-center gap-3 border-t border-border pt-4">
               {business?.logo ? (
                 <img
                   src={getImageUrl(business.logo)}
@@ -1446,15 +1526,15 @@ export function CustomSidebar() {
                   className="size-8 rounded-lg object-contain bg-white dark:bg-slate-900 border border-border/50 p-0.5 shrink-0 shadow-sm"
                 />
               ) : (
-                <div className="size-8 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center shrink-0">
-                  <Sparkles className="size-5 text-emerald-600 dark:text-emerald-400" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground/70">
+                  <Store className="size-[18px]" />
                 </div>
               )}
               <div className="flex flex-col min-w-0">
-                <span className="text-[11px] font-bold text-foreground truncate">
+                <span className="truncate text-sm font-medium text-foreground">
                   {user.organizationName}
                 </span>
-                <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-tighter">
+                <span className="truncate text-[13px] text-muted-foreground">
                   {user.branchName}
                 </span>
               </div>

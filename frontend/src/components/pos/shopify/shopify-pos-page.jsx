@@ -55,6 +55,7 @@ import { ShopifyKeypad } from "./ShopifyKeypad";
 import { ShopifyNavRail } from "./ShopifyNavRail";
 import { ShopifyProductPanel } from "./ShopifyProductPanel";
 import { ShopifyTopBar } from "./ShopifyTopBar";
+import { customModule } from "@/lib/moduleOverrides";
 
 /**
  * Shopify-style POS layout.
@@ -87,7 +88,7 @@ export default function ShopifyPosPage() {
   const { data: businessResponse } = useBusinessSettings();
   const { data: posResponse } = useModularSettings("pos");
   const { data: generalResponse } = useModularSettings("general");
-  const { business, general, refreshSettings, finance, formatCurrency } =
+  const { business, can, general, refreshSettings, finance, formatCurrency } =
     useAppSettings();
   const { t } = useTranslation();
   const { playBeep } = useBeep();
@@ -98,11 +99,13 @@ export default function ShopifyPosPage() {
   const [isShiftManagerOpen, setIsShiftManagerOpen] = useState(false);
 
   // Shift module entitlement — mirrors Settings > POS toggle gating.
-  const isShiftEnabled =
+  const isShiftEnabled = can(
+    "shift_management",
     business?.plan?.features?.includes("shift_management") ||
-    business?.plan?.features?.includes("all_features") ||
-    business?.module_overrides?.includes("shift_management") ||
-    business?.subscription_tier === "Enterprise";
+      business?.plan?.features?.includes("all_features") ||
+      customModule(business?.module_overrides, "shift_management") ||
+      business?.subscription_tier === "Enterprise",
+  );
 
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine : true,

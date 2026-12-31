@@ -5,6 +5,7 @@ import {
   Building2,
   CircleHelp,
   LayoutDashboard,
+  MessagesSquare,
   ReceiptText,
   ShoppingCart,
   Store,
@@ -20,6 +21,7 @@ import {
   HELP_CENTER_PATH,
   SETUP_GUIDE_PATH,
 } from "@/lib/support";
+import { openSupportWidget } from "@/lib/support-tickets";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,7 +31,7 @@ import { cn } from "@/lib/utils";
 export function WorkstationFooter() {
   const { t } = useTranslation();
   const { data: session } = useSession();
-  const { business } = useAppSettings();
+  const { business, canOpen } = useAppSettings();
   const [branchName, setBranchName] = useState("");
 
   const orgName =
@@ -73,19 +75,33 @@ export function WorkstationFooter() {
               <LayoutDashboard className="h-3 w-3" />
               {t("sidebar.dashboard")}
             </Link>
-            <Link href="/pos" className={shortcutClass}>
-              <ShoppingCart className="h-3 w-3" />
-              {t("sidebar.pos")}
-            </Link>
-            <Link href="/sales" className={shortcutClass}>
-              <ReceiptText className="h-3 w-3" />
-              {t("sidebar.sales")}
-            </Link>
+            {canOpen("/pos") && (
+              <Link href="/pos" className={shortcutClass}>
+                <ShoppingCart className="h-3 w-3" />
+                {t("sidebar.pos")}
+              </Link>
+            )}
+            {canOpen("/sales") && (
+              <Link href="/sales" className={shortcutClass}>
+                <ReceiptText className="h-3 w-3" />
+                {t("sidebar.sales")}
+              </Link>
+            )}
           </nav>
         </div>
 
         {/* Zoho-style actions + rights */}
         <div className="flex items-stretch gap-0 self-stretch">
+          <button
+            type="button"
+            onClick={() => openSupportWidget()}
+            title={t("footer.chat_tooltip")}
+            className="inline-flex items-center gap-1.5 border-l border-black/10 bg-emerald-500 px-4 text-[12px] font-bold text-white transition-colors hover:bg-emerald-600 active:bg-emerald-700 dark:border-white/10"
+          >
+            <MessagesSquare className="h-3.5 w-3.5" strokeWidth={2.5} />
+            {t("footer.chat_with_us")}
+          </button>
+
           <Link
             href={HELP_CENTER_PATH}
             title={t("footer.help_tooltip")}
@@ -95,14 +111,16 @@ export function WorkstationFooter() {
             {t("footer.need_help")}
           </Link>
 
-          <Link
-            href={SETUP_GUIDE_PATH}
-            title={t("footer.guides")}
-            aria-label={t("footer.guides")}
-            className={iconBtnClass}
-          >
-            <BookOpenText className="h-4 w-4" strokeWidth={2.25} />
-          </Link>
+          {canOpen(SETUP_GUIDE_PATH) && (
+            <Link
+              href={SETUP_GUIDE_PATH}
+              title={t("footer.guides")}
+              aria-label={t("footer.guides")}
+              className={iconBtnClass}
+            >
+              <BookOpenText className="h-4 w-4" strokeWidth={2.25} />
+            </Link>
+          )}
 
           <p className="inline-flex items-center border-l border-black/10 px-3 text-[10px] font-semibold tracking-wide text-slate-400 dark:border-white/10 dark:text-slate-500">
             {t("footer.rights_reserved")}

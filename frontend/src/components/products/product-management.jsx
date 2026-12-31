@@ -1374,7 +1374,18 @@ const ProductGridCard = ({
     }
   }
 
-  const imageUrl = getImageUrl(imagePath);
+  const apiBaseUrl =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api/v1";
+  const baseUrl = apiBaseUrl.replace(/\/api\/v[0-9]+/, "");
+
+  const cleanPath = imagePath
+    ? imagePath.replace(/^['"[\]]+|['"[\]]+$/g, "").trim()
+    : null;
+  const imageUrl = cleanPath
+    ? cleanPath.startsWith("http") || cleanPath.startsWith("//")
+      ? cleanPath
+      : `${baseUrl}/${cleanPath}`
+    : null;
   const initials = getInitials(product.name);
 
   // --- Industrial scan info: price range + total stock across variants ---
@@ -1919,6 +1930,11 @@ export default function ProductsPage() {
         throw new Error(
           "The catalog is receiving too many requests. Please wait a few seconds and try again.",
         );
+      }
+      // Not in this customer's plan: the page shows the locked screen instead.
+      if (response.status === 403) {
+        const refused = await response.clone().json().catch(() => null);
+        if (refused?.code === "MODULE_NOT_ENABLED") return;
       }
       if (!response.ok) {
         throw new Error(

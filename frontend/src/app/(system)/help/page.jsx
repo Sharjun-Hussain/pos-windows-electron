@@ -29,6 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   SETUP_GUIDE_PATH,
@@ -262,6 +263,7 @@ export default function HelpCenterPage() {
 
 function HelpCenterContent() {
   const { t } = useTranslation();
+  const { canOpen } = useAppSettings();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("all");
@@ -393,21 +395,23 @@ function HelpCenterContent() {
             {t("help_center.whatsapp_desc")}
           </p>
         </a>
-        <Link
-          href={SETUP_GUIDE_PATH}
-          className="group rounded-xl border border-border/60 bg-card p-4 transition-all hover:-translate-y-0.5 hover:bg-accent"
-        >
-          <div className="flex items-start justify-between">
-            <BookOpenText className="h-5 w-5 text-amber-500" />
-            <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </div>
-          <p className="mt-2 text-sm font-bold">
-            {t("help_center.setup_guide")}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {t("help_center.setup_guide_desc")}
-          </p>
-        </Link>
+        {canOpen(SETUP_GUIDE_PATH) && (
+          <Link
+            href={SETUP_GUIDE_PATH}
+            className="group rounded-xl border border-border/60 bg-card p-4 transition-all hover:-translate-y-0.5 hover:bg-accent"
+          >
+            <div className="flex items-start justify-between">
+              <BookOpenText className="h-5 w-5 text-amber-500" />
+              <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </div>
+            <p className="mt-2 text-sm font-bold">
+              {t("help_center.setup_guide")}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t("help_center.setup_guide_desc")}
+            </p>
+          </Link>
+        )}
         <a
           href={SUPPORT_EMAIL_URL}
           className="group rounded-xl border border-border/60 bg-card p-4 transition-all hover:-translate-y-0.5 hover:bg-accent"
@@ -472,7 +476,7 @@ function HelpCenterContent() {
           )}
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {TOPICS.map((topic) => (
+          {TOPICS.filter((topic) => canOpen(topic.href)).map((topic) => (
             <Link
               key={topic.href + topic.fallbackTitle}
               href={topic.href}

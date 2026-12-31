@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Activity,
   Brain,
   ChevronDown,
   Database,
@@ -15,11 +14,10 @@ import {
   Search,
   SearchX,
   Settings2,
+  ShieldCheck,
   SlidersHorizontal,
-  Smartphone,
   Sparkles,
   Store,
-  Wrench,
   X,
 } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -33,18 +31,16 @@ import { BRAND } from "@/config/brand";
 import { usePermission } from "@/hooks/use-permission";
 import { useTranslation } from "@/hooks/useTranslation";
 import { PERMISSIONS } from "@/lib/permissions";
+import { isSuperAdmin } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { AiSettings } from "./ai-settings";
 import { BackupSettings } from "./backup-settings";
 import { BusinessSettings } from "./business-settings";
 import { CommunicationSettings } from "./communication-settings";
 import { DashboardSettings } from "./dashboard-settings";
-import { DataImportSettings } from "./data-import-settings";
 import { GeneralSettings } from "./general-settings";
 import { InvoiceBuilderSettings } from "./invoice-builder-settings";
 import { LoyaltySettings } from "./loyalty-settings";
-import { MaintenanceSettings } from "./maintenance-settings";
-import { MobileSettings } from "./mobile-settings";
 import { PosSettings } from "./pos-settings";
 import { ReleaseNotes } from "./release-notes";
 import { ReportSettings } from "./report-settings";
@@ -57,7 +53,6 @@ import {
   TINTS,
 } from "./settings-primitives";
 import { SubscriptionDetails } from "./subscription-details";
-import { SystemHealthSettings } from "./system-health-settings";
 import { WorkspaceSecuritySettings } from "./workspace-security";
 
 // ── Memoized sections ──
@@ -69,7 +64,6 @@ const MBusinessSettings = memo(BusinessSettings);
 const MDashboardSettings = memo(DashboardSettings);
 const MPosSettings = memo(PosSettings);
 const MCommunicationSettings = memo(CommunicationSettings);
-const MDataImportSettings = memo(DataImportSettings);
 const MAiSettings = memo(AiSettings);
 const MInvoiceBuilderSettings = memo(InvoiceBuilderSettings);
 const MReportSettings = memo(ReportSettings);
@@ -77,19 +71,7 @@ const MLoyaltySettings = memo(LoyaltySettings);
 const MBackupSettings = memo(BackupSettings);
 const MSubscriptionDetails = memo(SubscriptionDetails);
 const MWorkspaceSecuritySettings = memo(WorkspaceSecuritySettings);
-const MSystemHealthSettings = memo(SystemHealthSettings);
-const MMaintenanceSettings = memo(MaintenanceSettings);
 const MReleaseNotes = memo(ReleaseNotes);
-const MMobileSettings = memo(MobileSettings);
-
-const HIDDEN_POS_TABS = new Set([
-  "changelog",
-  "mobile",
-  "maintenance",
-  "ai",
-  "health",
-  "communication",
-]);
 
 const sidebarItems = [
   {
@@ -142,13 +124,6 @@ const sidebarItems = [
     permission: PERMISSIONS.SETTINGS_COMMUNICATION,
   },
   {
-    id: "import",
-    label: "Database Management",
-    icon: Database,
-    desc: "Imports, exports & restoration",
-    permission: PERMISSIONS.SETTINGS_IMPORT,
-  },
-  {
     id: "ai",
     label: "AI settings",
     icon: Brain,
@@ -170,13 +145,6 @@ const sidebarItems = [
     permission: PERMISSIONS.BACKUP_CONFIG,
   },
   {
-    id: "maintenance",
-    label: "System Maintenance",
-    icon: Wrench,
-    desc: "Maintenance mode & lockouts",
-    permission: PERMISSIONS.SETTINGS_HEALTH,
-  },
-  {
     id: "subscription",
     label: "Plan & Subscription",
     icon: Sparkles,
@@ -191,24 +159,10 @@ const sidebarItems = [
     permission: PERMISSIONS.SETTINGS_MANAGE,
   },
   {
-    id: "health",
-    label: "System Health",
-    icon: Activity,
-    desc: "Database optimization & metrics",
-    permission: PERMISSIONS.SETTINGS_HEALTH,
-  },
-  {
     id: "changelog",
     label: "Release Notes",
     icon: History,
     desc: "Software version history",
-    permission: PERMISSIONS.SETTINGS_GENERAL,
-  },
-  {
-    id: "mobile",
-    label: "Mobile App",
-    icon: Smartphone,
-    desc: "App version and updates",
     permission: PERMISSIONS.SETTINGS_GENERAL,
   },
 ];
@@ -224,27 +178,22 @@ const SETTINGS_GROUPS = [
   },
   {
     id: "operations",
-    items: ["communication", "import", "backup", "maintenance"],
+    items: ["communication", "ai", "backup"],
   },
-  { id: "platform", items: ["ai", "security", "health"] },
-  { id: "account", items: ["subscription", "changelog", "mobile"] },
+  { id: "account", items: ["security", "subscription", "changelog"] },
 ];
 
 const GROUP_FALLBACK = {
   workspace: "Workspace",
   selling: "Selling & POS",
   operations: "Operations",
-  platform: "Platform & Security",
   account: "Account",
 };
 
-const LOCKED_ON_ESSENTIAL = [
-  "health",
-  "communication",
-  "import",
-  "ai",
-  "maintenance",
-];
+const LOCKED_ON_ESSENTIAL = ["communication", "ai"];
+
+// Shared by every customer, so they live in the admin dashboard now.
+const MOVED_TO_ADMIN = ["ai", "import", "maintenance", "health", "mobile"];
 
 export function SettingsPage() {
   const { data: session } = useSession();
@@ -253,7 +202,7 @@ export function SettingsPage() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
 
-  const { business } = useAppSettings();
+  const { business, can } = useAppSettings();
   const isLoyaltyEnabled = business?.loyalty_enabled;
   const isBackupEnabled = business?.backup_enabled;
 
@@ -266,34 +215,25 @@ export function SettingsPage() {
     const isOrganization = session?.user?.roles?.some((role) =>
       role.toLowerCase().includes("organization"),
     );
-    const isSuperAdmin = session?.user?.roles?.some(
-      (role) => role.toLowerCase() === "super admin",
-    );
+    const superAdmin = isSuperAdmin(session);
     const isWhiteLabel = process.env.NEXT_PUBLIC_IS_WHITE_LABEL === "true";
 
     return sidebarItems.filter((item) => {
-      if (HIDDEN_POS_TABS.has(item.id)) return false;
       if (item.id === "loyalty" && !isLoyaltyEnabled) return false;
       if (item.id === "backup" && !isBackupEnabled) return false;
-      if (
-        isOrganization &&
-        (item.id === "health" || item.id === "ai" || item.id === "maintenance")
-      )
-        return false;
-      if (item.id === "mobile" && !isSuperAdmin) return false;
+      // A Super Admin manages AI for everyone in the admin dashboard. Only a
+      // customer who was given their own key still sees it here.
+      if (item.id === "ai" && (isOrganization || superAdmin)) return false;
       if (
         isWhiteLabel &&
-        (item.id === "subscription" ||
-          item.id === "health" ||
-          item.id === "changelog" ||
-          item.id === "maintenance")
+        (item.id === "subscription" || item.id === "changelog")
       )
         return false;
       if (item.id === "business") {
         return (
           hasPermission(PERMISSIONS.SETTINGS_BUSINESS) ||
           hasPermission(PERMISSIONS.SETTINGS_MANAGE) ||
-          isSuperAdmin ||
+          superAdmin ||
           isOrganization
         );
       }
@@ -301,13 +241,13 @@ export function SettingsPage() {
         return (
           hasPermission(PERMISSIONS.SETTINGS_REPORT) ||
           hasPermission(PERMISSIONS.SETTINGS_MANAGE) ||
-          isSuperAdmin ||
+          superAdmin ||
           isOrganization
         );
       }
       return hasPermission(item.permission);
     });
-  }, [hasPermission, isLoyaltyEnabled, isBackupEnabled, session?.user?.roles]);
+  }, [hasPermission, isLoyaltyEnabled, isBackupEnabled, session]);
 
   // ── Active tab lives in local state ──
   // Switching tabs must never trigger a Next.js route navigation: that
@@ -315,6 +255,12 @@ export function SettingsPage() {
   // The URL is kept in sync with history.replaceState so deep links and
   // Back/Forward still work without an RSC round-trip.
   const tabParam = searchParams.get("tab");
+  const superAdmin = isSuperAdmin(session);
+  const movedTab =
+    superAdmin && MOVED_TO_ADMIN.includes(tabParam) ? tabParam : null;
+  useEffect(() => {
+    if (movedTab) window.location.replace(`/admin/system?tab=${movedTab}`);
+  }, [movedTab]);
   const firstAllowedId = allowedItems[0]?.id || "general";
   const [activeTab, setActiveTab] = useState(() => tabParam || firstAllowedId);
 
@@ -332,7 +278,7 @@ export function SettingsPage() {
   // Fall back to the first allowed tab if permissions change or the URL
   // points at a section this user cannot see.
   useEffect(() => {
-    if (!allowedItems.length) return;
+    if (!allowedItems.length || movedTab) return;
     const next = allowedItems.some((i) => i.id === activeTab)
       ? activeTab
       : firstAllowedId;
@@ -340,7 +286,7 @@ export function SettingsPage() {
     if (new URLSearchParams(window.location.search).get("tab") !== next) {
       replaceUrlTab(next);
     }
-  }, [activeTab, allowedItems, firstAllowedId, replaceUrlTab]);
+  }, [activeTab, allowedItems, firstAllowedId, movedTab, replaceUrlTab]);
 
   // Keep the tab in sync with browser Back/Forward.
   useEffect(() => {
@@ -483,7 +429,10 @@ export function SettingsPage() {
                 const isActive = activeTab === id;
                 const isLocked =
                   LOCKED_ON_ESSENTIAL.includes(id) &&
-                  business?.subscription_tier === "Essential";
+                  !can(
+                    ["app:email", "app:sms", "app:whatsapp"],
+                    business?.subscription_tier !== "Essential",
+                  );
                 return (
                   <li key={id}>
                     <button
@@ -560,6 +509,15 @@ export function SettingsPage() {
 
         <div className="thin-scrollbar flex-1 overflow-y-auto px-2.5 pb-4">
           {renderNav("desktop")}
+          {superAdmin && (
+            <a
+              href="/admin/system"
+              className="flex items-center gap-2 mt-4 rounded-md px-3 py-2 text-[12.5px] font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              System settings are in Admin
+            </a>
+          )}
         </div>
 
         <div className="flex items-center justify-between border-t border-black/[0.06] px-5 py-3 text-[10.5px] font-medium text-gray-400 dark:text-gray-500">
@@ -685,12 +643,6 @@ export function SettingsPage() {
                 <MCommunicationSettings />
               </div>
             )}
-          {visitedTabs.has("import") &&
-            hasPermission(PERMISSIONS.SETTINGS_IMPORT) && (
-              <div className={activeTab === "import" ? "" : "hidden"}>
-                <MDataImportSettings />
-              </div>
-            )}
           {visitedTabs.has("ai") && hasPermission(PERMISSIONS.SETTINGS_AI) && (
             <div className={activeTab === "ai" ? "" : "hidden"}>
               <MAiSettings />
@@ -728,26 +680,9 @@ export function SettingsPage() {
                 <MWorkspaceSecuritySettings />
               </div>
             )}
-          {visitedTabs.has("health") &&
-            hasPermission(PERMISSIONS.SETTINGS_HEALTH) && (
-              <div className={activeTab === "health" ? "" : "hidden"}>
-                <MSystemHealthSettings />
-              </div>
-            )}
-          {visitedTabs.has("maintenance") &&
-            hasPermission(PERMISSIONS.SETTINGS_HEALTH) && (
-              <div className={activeTab === "maintenance" ? "" : "hidden"}>
-                <MMaintenanceSettings />
-              </div>
-            )}
           {visitedTabs.has("changelog") && (
             <div className={activeTab === "changelog" ? "" : "hidden"}>
               <MReleaseNotes />
-            </div>
-          )}
-          {visitedTabs.has("mobile") && (
-            <div className={activeTab === "mobile" ? "" : "hidden"}>
-              <MMobileSettings />
             </div>
           )}
         </div>

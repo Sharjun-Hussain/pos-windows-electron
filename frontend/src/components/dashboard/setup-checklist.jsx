@@ -36,19 +36,15 @@ const fetcher = (url, token) =>
 // setupGuide is seeded by the server page (`/`) from the shared cookies so the
 // first paint matches the real state — no late client-side flip/flash.
 //   { celebrated: boolean, dismissed: boolean, manualSteps: object }
-export default function SetupChecklist({ setupGuide = {} } = {}) {
+export default function SetupChecklist({ setupGuide = {}, inline = false } = {}) {
   const router = useRouter();
   const { data: session } = useSession();
-  const { business, localization, pos } = useAppSettings();
+  const { business, localization, pos, can, canOpen, isLoading } =
+    useAppSettings();
 
   const [isVisible, setIsVisible] = useState(false);
-  const [dismissed, setDismissed] = useState(
-    () =>
-      Boolean(setupGuide?.dismissed) ||
-      getCookie(SETUP_CHECKLIST_DISMISSED_COOKIE) === "true" ||
-      getCookie(SETUP_CHECKLIST_CELEBRATED_COOKIE) === "true"
-  );
-  const [collapsed, setCollapsed] = useState(false);
+  const [dismissed, setDismissed] = useState(() => Boolean(setupGuide?.dismissed));
+  const [collapsed, setCollapsed] = useState(inline);
   const [completedSteps, setCompletedSteps] = useState(() => setupGuide?.manualSteps || {});
 
   // Helper for grand celebratory confetti burst with larger particle sizes (1.6x)
@@ -94,24 +90,35 @@ export default function SetupChecklist({ setupGuide = {} } = {}) {
   // Query products from Database to check if organization has created at least 1 product
   const token = session?.user?.accessToken || session?.accessToken;
   const { data: productsRes } = useSWR(
-    token ? [`${process.env.NEXT_PUBLIC_API_BASE_URL}/products?size=1`, token] : null,
+    token && !isLoading && canOpen("/products")
+      ? [`${process.env.NEXT_PUBLIC_API_BASE_URL}/products?size=1`, token]
+      : null,
     ([url, t]) => fetcher(url, t)
   );
 
   useEffect(() => {
-    // Check storage for dismissal state
+    // One-time migration from the old localStorage keys into cookies
+    const migrateKey = (cookieKey) => {
+      const legacy = localStorage.getItem(cookieKey);
+      if (legacy !== null) {
+        setCookie(cookieKey, legacy);
+        localStorage.removeItem(cookieKey);
+      }
+    };
+    migrateKey(SETUP_CHECKLIST_DISMISSED_COOKIE);
+    migrateKey(SETUP_CHECKLIST_CELEBRATED_COOKIE);
+    migrateKey(SETUP_CHECKLIST_MANUAL_COOKIE);
+
+    // Check cookie for dismissal state
     const isDismissed = getCookie(SETUP_CHECKLIST_DISMISSED_COOKIE) === "true";
-    const isCelebrated = getCookie(SETUP_CHECKLIST_CELEBRATED_COOKIE) === "true";
-    if (isDismissed || isCelebrated) {
+    if (isDismissed) {
       setDismissed(true);
     }
 
     // Load manually checked steps
     try {
       const savedSteps = JSON.parse(getCookie(SETUP_CHECKLIST_MANUAL_COOKIE) || "{}");
-      if (savedSteps && typeof savedSteps === "object") {
-        setCompletedSteps(savedSteps);
-      }
+      setCompletedSteps(savedSteps);
     } catch {
       // fallback
     }
@@ -158,6 +165,7 @@ export default function SetupChecklist({ setupGuide = {} } = {}) {
       title: "POS Terminal Interface",
       description: "Select checkout interface (Retail / Restaurant / Wholesale).",
       icon: Monitor,
+      needs: can(["pos_billing", "restaurant_pos", "manufacturing_pos"]),
       link: "/settings?tab=pos",
       actionText: "Configure POS",
       isAutoCompleted: hasPosConfigured
@@ -167,11 +175,12 @@ export default function SetupChecklist({ setupGuide = {} } = {}) {
       title: "Add Initial Products",
       description: "Initialize your catalog and opening stock levels.",
       icon: PackagePlus,
+      needs: canOpen("/products"),
       link: "/products",
       actionText: "Go to Products",
       isAutoCompleted: hasCreatedProducts
     }
-  ];
+  ].filter((step) => step.needs !== false);
 
   const isStepDone = (step) => {
     return Boolean(completedSteps[step.id] || step.isAutoCompleted);
@@ -189,7 +198,7 @@ export default function SetupChecklist({ setupGuide = {} } = {}) {
 
   // Trigger celebration confetti when landing on dashboard after completing all steps
   useEffect(() => {
-    if (progressPercent === 100 && isVisible) {
+    if (progressPercent === 100 && isVisible && !isLoading) {
       const isAlreadyCelebrated =
         setupGuide?.celebrated || getCookie(SETUP_CHECKLIST_CELEBRATED_COOKIE) === "true";
       if (!isAlreadyCelebrated) {
@@ -206,27 +215,28 @@ export default function SetupChecklist({ setupGuide = {} } = {}) {
         return () => clearTimeout(dismissTimer);
       }
     }
-  }, [progressPercent, isVisible, setupGuide?.celebrated]);
+  }, [progressPercent, isVisible, isLoading, setupGuide?.celebrated]);
 
   const handleDismiss = () => {
     setDismissed(true);
     setCookie(SETUP_CHECKLIST_DISMISSED_COOKIE, "true");
-    if (progressPercent === 100) {
-      setCookie(SETUP_CHECKLIST_CELEBRATED_COOKIE, "true");
-    }
   };
 
-  // Once celebrated or dismissed after 100% completion, permanently hide the guide.
-  const isAlreadyCelebrated =
-    Boolean(setupGuide?.celebrated) ||
-    getCookie(SETUP_CHECKLIST_CELEBRATED_COOKIE) === "true";
-
-  if (isAlreadyCelebrated) {
+  // Server-seeded flag: once celebrated, the guide is permanently hidden.
+  // Evaluating it here (not just on state) means the first server-rendered HTML
+  // already omits the widget — no flash of the card/button after hydration.
+  if (setupGuide?.celebrated) {
     return null;
   }
 
-  // If 4/4 steps are complete and user already dismissed it, hide permanently
-  if (progressPercent === 100 && dismissed) {
+  // Check if store setup is 100% completed and celebrated
+  const isFullyCompletedAndCelebrated =
+    progressPercent === 100 &&
+    typeof window !== "undefined" &&
+    (setupGuide?.celebrated || getCookie(SETUP_CHECKLIST_CELEBRATED_COOKIE) === "true");
+
+  // If setup is 100% completed and celebrated, fully hide from dashboard (no floating button or checklist)
+  if (isFullyCompletedAndCelebrated) {
     return null;
   }
 
@@ -234,7 +244,7 @@ export default function SetupChecklist({ setupGuide = {} } = {}) {
   if (dismissed || !isVisible) {
     if (dismissed) {
       return (
-        <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className={inline ? "order-last flex justify-end" : "fixed right-4 bottom-24 z-20 md:right-6 md:bottom-12 animate-in fade-in slide-in-from-bottom-4 duration-500"}>
           <button
             onClick={() => {
               setDismissed(false);
@@ -257,12 +267,13 @@ export default function SetupChecklist({ setupGuide = {} } = {}) {
 
   return (
     <div
-      className={cn(
-        "fixed bottom-6 right-6 z-50 w-full max-w-md transition-all duration-700 ease-out",
-        "animate-in slide-in-from-bottom-10 fade-in duration-700"
-      )}
+      className={
+        inline
+          ? "w-full"
+          : "fixed right-4 bottom-24 z-20 w-[calc(100vw-2rem)] max-w-md md:right-6 md:bottom-12 transition-all duration-700 ease-out animate-in slide-in-from-bottom-10 fade-in duration-700"
+      }
     >
-      <div className="relative overflow-hidden rounded-2xl border border-emerald-300/80 dark:border-emerald-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl p-5 shadow-2xl shadow-emerald-950/20 transition-all">
+      <div className={cn("relative overflow-hidden rounded-2xl border transition-all", inline ? "border-border bg-card p-4" : "border-emerald-300/80 dark:border-emerald-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl p-5 shadow-2xl shadow-emerald-950/20")}>
         {/* Background Decorative Gradient Highlights */}
         <div className="absolute top-0 right-0 -mt-8 -mr-8 w-36 h-36 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 -mb-8 -ml-8 w-36 h-36 bg-teal-500/15 rounded-full blur-2xl pointer-events-none" />

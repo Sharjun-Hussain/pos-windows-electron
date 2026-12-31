@@ -18,14 +18,20 @@ import {
   Map,
   Box,
   SlidersHorizontal,
-  Target
+  Target,
+  PackageCheck,
+  Hammer,
+  Wallet,
+  History,
 } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { canOpen, canUse } from "@/lib/planAccess";
 import { cn } from "@/lib/utils";
 import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { usePermission } from "@/hooks/use-permission";
 import { useTranslation } from "@/hooks/useTranslation";
+import { PERMISSIONS } from "@/lib/permissions";
 
 const quickActions = [
   {
@@ -77,6 +83,14 @@ const quickActions = [
     color: "amber",
   },
   {
+    id: "crm",
+    name: "Pipeline CRM",
+    icon: Target,
+    description: "Deals & Funnel",
+    href: "/crm/deals",
+    color: "violet",
+  },
+  {
     id: "financial-reports",
     name: "Financial Report",
     icon: PieChart,
@@ -125,6 +139,75 @@ const quickActions = [
     description: "Print Labels",
     href: "/barcode",
     color: "slate",
+  },
+  {
+    id: "settings",
+    name: "Settings",
+    icon: Settings,
+    description: "App Config",
+    href: "/settings",
+    color: "gray",
+  },
+];
+
+// Gold shop quick access — shown instead of the retail actions when the
+// org's business type is gold (gated by DashboardPage's `isGold`).
+const goldActions = [
+  {
+    id: "gold_sale",
+    name: "Gold Sale",
+    icon: ShoppingCart,
+    description: "New Sale",
+    href: "/gold/sales",
+    color: "blue",
+  },
+  {
+    id: "gold_purchase",
+    name: "Gold Purchase",
+    icon: PackageCheck,
+    description: "Record Old Gold",
+    href: "/gold/purchases",
+    color: "emerald",
+  },
+  {
+    id: "gold_melt",
+    name: "Melting (Urukku)",
+    icon: Hammer,
+    description: "Melt & Kalivu",
+    href: "/gold/melts",
+    color: "orange",
+  },
+  {
+    id: "gold_rates",
+    name: "Gold Rates",
+    icon: Banknote,
+    description: "Daily Rate Lock",
+    href: "/gold/rates",
+    color: "amber",
+  },
+  {
+    id: "gold_credit",
+    name: "Gold Credit",
+    icon: Wallet,
+    description: "Loans & Installments",
+    href: "/gold/credit",
+    color: "violet",
+  },
+  {
+    id: "gold_ledger",
+    name: "Gold Ledger",
+    icon: History,
+    description: "Vault Movements",
+    href: "/gold/ledger",
+    color: "cyan",
+  },
+  {
+    id: "reports",
+    name: "Reports",
+    icon: BarChart3,
+    description: "View Insights",
+    href: "/reports",
+    color: "amber",
   },
   {
     id: "settings",
@@ -199,16 +282,25 @@ const colorVariants = {
   },
 };
 
-export default function QuickActions() {
-  const { business, pos } = useAppSettings();
+export default function QuickActions({ isGold = false }) {
+  const { business, pos, capabilities } = useAppSettings();
   const { hasPermission } = usePermission();
   const { t } = useTranslation();
-  const isAccountingEnabled = business?.accounting_enabled !== false && business?.subscription_tier !== 'Essential';
+  const isAccountingEnabled = canUse(
+    capabilities,
+    "accounting_advanced",
+    business?.accounting_enabled !== false && business?.subscription_tier !== 'Essential',
+  );
   const hasFinanceAccess = hasPermission('finance:view') || hasPermission('finance:manage');
 
   const isRestaurant = business?.business_type?.toLowerCase() === "restaurant";
+  // Gold business type + module enabled + permission -> gold-only shortcuts
+  // (the retail tiles are irrelevant for a gold shop).
+  const showGoldActions = isGold && hasPermission(PERMISSIONS.GOLD_VIEW);
 
-  let visibleActions = quickActions.filter(action => {
+  let visibleActions = (showGoldActions ? goldActions : quickActions).filter(action => {
+      // New plans: a tile shows when its page is in the plan.
+      if (!canOpen(capabilities, action.href)) return false;
     // Hide POS & Inventory related actions if pos_enabled is false
     if (business?.pos_enabled === false) {
       const posRestricted = ['pos', 'sales', 'inventory', 'stock-management', 'purchase', 'grn', 'inventory-insights', 'barcodes'];
@@ -217,7 +309,10 @@ export default function QuickActions() {
       }
     }
 
-    if (action.id === "crm" && !business?.crm_enabled) {
+    if (
+        action.id === "crm" &&
+        !canUse(capabilities, "crm_suite", Boolean(business?.crm_enabled))
+      ) {
       return false;
     }
 
@@ -250,7 +345,7 @@ export default function QuickActions() {
   }).filter(Boolean);
 
   // Inject Restaurant Actions after POS
-  if (isRestaurant) {
+  if (capabilities?.access || isRestaurant) {
     let restaurantActions = [
       {
         id: "dining",
@@ -280,7 +375,9 @@ export default function QuickActions() {
 
     restaurantActions = restaurantActions.filter(action => {
       const prefKey = `showAction_${action.id}`;
-      return !(pos && pos[prefKey] === false);
+      return (
+        canOpen(capabilities, action.href) && !(pos && pos[prefKey] === false)
+      );
     });
 
     // Find POS index
@@ -289,7 +386,7 @@ export default function QuickActions() {
   }
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
       {visibleActions.map((action) => (
         <Link
           key={action.id}

@@ -1220,3 +1220,79 @@
   --auth-comet-from: #67e8f9;
   --auth-comet-to: #6d5cff;
 }
+
+/* Page size other than 100%: menus are placed in real screen pixels, but the
+   page zoom moved and scaled them a second time. So the box that is placed
+   ignores the zoom, and only what is inside it is zoomed. */
+body[data-page-zoomed] > [data-radix-popper-content-wrapper] {
+  zoom: calc(1 / var(--zoom-level));
+}
+body[data-page-zoomed] > [data-radix-popper-content-wrapper] > * {
+  zoom: var(--zoom-level);
+  --radix-dropdown-menu-content-available-height: calc(var(--radix-popper-available-height) / var(--zoom-level)) !important;
+  --radix-dropdown-menu-content-available-width: calc(var(--radix-popper-available-width) / var(--zoom-level)) !important;
+  --radix-dropdown-menu-trigger-width: calc(var(--radix-popper-anchor-width) / var(--zoom-level)) !important;
+  --radix-dropdown-menu-trigger-height: calc(var(--radix-popper-anchor-height) / var(--zoom-level)) !important;
+  --radix-select-content-available-height: calc(var(--radix-popper-available-height) / var(--zoom-level)) !important;
+  --radix-select-content-available-width: calc(var(--radix-popper-available-width) / var(--zoom-level)) !important;
+  --radix-select-trigger-width: calc(var(--radix-popper-anchor-width) / var(--zoom-level)) !important;
+  --radix-select-trigger-height: calc(var(--radix-popper-anchor-height) / var(--zoom-level)) !important;
+  --radix-popover-content-available-height: calc(var(--radix-popper-available-height) / var(--zoom-level)) !important;
+  --radix-popover-content-available-width: calc(var(--radix-popper-available-width) / var(--zoom-level)) !important;
+  --radix-popover-trigger-width: calc(var(--radix-popper-anchor-width) / var(--zoom-level)) !important;
+  --radix-popover-trigger-height: calc(var(--radix-popper-anchor-height) / var(--zoom-level)) !important;
+  --radix-tooltip-content-available-height: calc(var(--radix-popper-available-height) / var(--zoom-level)) !important;
+  --radix-tooltip-content-available-width: calc(var(--radix-popper-available-width) / var(--zoom-level)) !important;
+  --radix-tooltip-trigger-width: calc(var(--radix-popper-anchor-width) / var(--zoom-level)) !important;
+  --radix-tooltip-trigger-height: calc(var(--radix-popper-anchor-height) / var(--zoom-level)) !important;
+  --radix-hover-card-content-available-height: calc(var(--radix-popper-available-height) / var(--zoom-level)) !important;
+  --radix-hover-card-content-available-width: calc(var(--radix-popper-available-width) / var(--zoom-level)) !important;
+  --radix-hover-card-trigger-width: calc(var(--radix-popper-anchor-width) / var(--zoom-level)) !important;
+  --radix-hover-card-trigger-height: calc(var(--radix-popper-anchor-height) / var(--zoom-level)) !important;
+  --radix-context-menu-content-available-height: calc(var(--radix-popper-available-height) / var(--zoom-level)) !important;
+  --radix-context-menu-content-available-width: calc(var(--radix-popper-available-width) / var(--zoom-level)) !important;
+  --radix-context-menu-trigger-width: calc(var(--radix-popper-anchor-width) / var(--zoom-level)) !important;
+  --radix-context-menu-trigger-height: calc(var(--radix-popper-anchor-height) / var(--zoom-level)) !important;
+  --radix-menubar-content-available-height: calc(var(--radix-popper-available-height) / var(--zoom-level)) !important;
+  --radix-menubar-content-available-width: calc(var(--radix-popper-available-width) / var(--zoom-level)) !important;
+  --radix-menubar-trigger-width: calc(var(--radix-popper-anchor-width) / var(--zoom-level)) !important;
+  --radix-menubar-trigger-height: calc(var(--radix-popper-anchor-height) / var(--zoom-level)) !important;
+}
+
+/* The bar at the top while a page opens (PageLoadingBar.jsx). */
+body > #nprogress .bar {
+  overflow: hidden;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #047857, #10b981 70%, #6ee7b7);
+  animation: page-bar-in 0.2s ease-out 0.12s both;
+}
+body > #nprogress .peg {
+  right: auto;
+  left: 0;
+  width: 100%;
+  transform: none;
+  background: linear-gradient(
+    90deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.65) 50%,
+    transparent 70%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  body > #nprogress .peg {
+    animation: page-bar-light 1.2s ease-in-out infinite;
+  }
+}
+@keyframes page-bar-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-bar-light {
+  from {
+    transform: translateX(-60%);
+  }
+  to {
+    transform: translateX(60%);
+  }
+}

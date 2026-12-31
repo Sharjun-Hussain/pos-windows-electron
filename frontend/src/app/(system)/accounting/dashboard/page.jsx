@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import axios from "axios";
+import { format } from "date-fns";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -42,6 +43,7 @@ import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { useAccountingLayout } from "@/components/accounting/layout/AccountingLayoutContext";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getDashboardProfit } from "@/lib/dashboardProfit";
 import { cn } from "@/lib/utils";
 import {
   ResponsiveContainer,
@@ -63,7 +65,8 @@ const ASSET_DISTRIBUTION_COLORS = ["#10b981", "#0ea5e9", "#6366f1", "#f59e0b", "
 
 export default function FinancialDashboard() {
   const { data: session } = useSession();
-  const { localization, finance } = useAppSettings();
+  const { localization, finance, can, canOpen } = useAppSettings();
+  const showSalesChart = can("dashboard_kpi_live");
 
   const currencies = [
     { code: "LKR", symbol: "Rs" },
@@ -119,8 +122,9 @@ export default function FinancialDashboard() {
       const start = new Date(currentYear, now.getMonth(), 1);
       const end = new Date(currentYear, now.getMonth() + 1, 0);
       return {
-        startDate: start.toISOString().split("T")[0],
-        endDate: end.toISOString().split("T")[0],
+        // Local dates: toISOString() shifts to the previous day east of UTC
+        startDate: format(start, "yyyy-MM-dd"),
+        endDate: format(end, "yyyy-MM-dd"),
       };
     }
 
@@ -186,8 +190,7 @@ export default function FinancialDashboard() {
       let totalBank = 0;
       let totalAR = 0;
       let totalAP = 0;
-      let totalRev = 0;
-      let totalExp = 0;
+      let accounts = [];
 
       const breakdown = [];
 
@@ -196,9 +199,9 @@ export default function FinancialDashboard() {
         accountsRes.status === "fulfilled" &&
         Array.isArray(accountsRes.value?.data?.data)
       ) {
-        const accs = accountsRes.value.data.data;
+        accounts = accountsRes.value.data.data;
 
-        accs.forEach((acc) => {
+        accounts.forEach((acc) => {
           const bal = Math.abs(Number(acc.balance || 0));
           const name = String(acc.name || "").toLowerCase();
           const type = String(acc.type || "").toLowerCase();
@@ -217,33 +220,24 @@ export default function FinancialDashboard() {
             if (name.includes("payable") || name.includes("creditor") || name.includes("supplier") || name.includes("vendor")) {
               totalAP += bal;
             }
-          } else if (type === "revenue") {
-            totalRev += bal;
-          } else if (type === "expense") {
-            totalExp += bal;
           }
         });
       }
 
-      // 2. Process Profit & Loss API if present
-      if (pnlRes.status === "fulfilled" && pnlRes.value?.data?.data) {
-        const pnl = pnlRes.value.data.data;
-        if (pnl.revenue != null) totalRev = Number(pnl.revenue);
-        if (pnl.expenses != null) totalExp = Number(pnl.expenses);
-      }
-
-      const netProfit = totalRev - totalExp;
-      const profitMargin = totalRev > 0 ? (netProfit / totalRev) * 100 : 0;
+      // 2. Profit from the P&L report, or account balances if that call failed
+      const pnl =
+        pnlRes.status === "fulfilled" ? pnlRes.value?.data?.data : null;
+      const profit = getDashboardProfit(pnl, accounts);
 
       setMetrics({
         cashInBank: totalBank,
         cashInHand: totalCash,
         receivables: totalAR,
         payables: totalAP,
-        monthlyRevenue: totalRev,
-        monthlyExpenses: totalExp,
-        netProfit,
-        profitMargin: Number(profitMargin.toFixed(1)),
+        monthlyRevenue: profit.revenue,
+        monthlyExpenses: profit.expenses,
+        netProfit: profit.netProfit,
+        profitMargin: profit.margin,
       });
 
       // 3. Process Live Chart Trend Data from backend
@@ -301,16 +295,18 @@ export default function FinancialDashboard() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Button
-            size="sm"
-            asChild
-            className="h-9 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-xs border-none cursor-pointer"
-          >
-            <Link href="/accounting/journal?new=1">
-              <Plus className="size-3.5" />
-              <span>New Journal Entry</span>
-            </Link>
-          </Button>
+          {canOpen("/accounting/journal?new=1") && (
+            <Button
+              size="sm"
+              asChild
+              className="h-9 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium shadow-xs border-none cursor-pointer"
+            >
+              <Link href="/accounting/journal?new=1">
+                <Plus className="size-3.5" />
+                <span>New Journal Entry</span>
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -397,13 +393,15 @@ export default function FinancialDashboard() {
               ) : (
                 <>
                   <span>Customer dues</span>
-                  <Link
-                    href="/accounting/customer-ledgers"
-                    className="font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
-                  >
-                    <span>Ledger</span>
-                    <ArrowUpRight className="size-3" />
-                  </Link>
+                  {canOpen("/accounting/customer-ledgers") && (
+                    <Link
+                      href="/accounting/customer-ledgers"
+                      className="font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+                    >
+                      <span>Ledger</span>
+                      <ArrowUpRight className="size-3" />
+                    </Link>
+                  )}
                 </>
               )}
             </div>
@@ -445,13 +443,15 @@ export default function FinancialDashboard() {
               ) : (
                 <>
                   <span>Vendor bills</span>
-                  <Link
-                    href="/accounting/supplier-ledgers"
-                    className="font-medium text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
-                  >
-                    <span>Ledger</span>
-                    <ArrowUpRight className="size-3" />
-                  </Link>
+                  {canOpen("/accounting/supplier-ledgers") && (
+                    <Link
+                      href="/accounting/supplier-ledgers"
+                      className="font-medium text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                    >
+                      <span>Ledger</span>
+                      <ArrowUpRight className="size-3" />
+                    </Link>
+                  )}
                 </>
               )}
             </div>
@@ -498,15 +498,17 @@ export default function FinancialDashboard() {
               ) : (
                 <>
                   <span className="inline-flex items-center gap-1">
-                    Margin: <strong className="font-semibold text-foreground">{metrics.profitMargin}%</strong>
+                    Margin: <strong className="font-semibold text-foreground">{metrics.profitMargin.toFixed(1)}%</strong>
                   </span>
-                  <Link
-                    href="/accounting/reports"
-                    className="font-medium hover:text-foreground hover:underline flex items-center gap-1"
-                  >
-                    <span>P&L Details</span>
-                    <ArrowUpRight className="size-3" />
-                  </Link>
+                  {canOpen("/accounting/reports") && (
+                    <Link
+                      href="/accounting/reports"
+                      className="font-medium hover:text-foreground hover:underline flex items-center gap-1"
+                    >
+                      <span>P&L Details</span>
+                      <ArrowUpRight className="size-3" />
+                    </Link>
+                  )}
                 </>
               )}
             </div>
@@ -517,114 +519,116 @@ export default function FinancialDashboard() {
       {/* 3. Mid Section: Real Live Charts (AreaChart for Revenue Trend + Liquidity Pie Breakdown) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Real Live Revenue Trend Area Chart (2 Cols) */}
-        <Card className="lg:col-span-2 border-border/80 shadow-2xs">
-          <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 gap-2">
-            <div>
-              <CardTitle className="text-sm font-semibold text-foreground">
-                Daily Sales Revenue
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Real sales income recorded across your business.
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-1.5 bg-muted/60 p-0.5 rounded-lg border border-border/60 text-xs">
-              {[7, 14, 30].map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  onClick={() => setChartDays(days)}
-                  className={cn(
-                    "px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer",
-                    chartDays === days
-                      ? "bg-card text-foreground font-semibold shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  Last {days} Days
-                </button>
-              ))}
-            </div>
-          </CardHeader>
-          <CardContent className="pt-4">
-            <div className="h-[270px] w-full">
-              {loading ? (
-                <div className="h-full w-full flex flex-col justify-end gap-3 p-3">
-                  <div className="flex items-end justify-between gap-3 h-[210px] w-full px-2">
-                    <Skeleton className="h-[40%] flex-1 rounded-t-md" />
-                    <Skeleton className="h-[70%] flex-1 rounded-t-md" />
-                    <Skeleton className="h-[50%] flex-1 rounded-t-md" />
-                    <Skeleton className="h-[90%] flex-1 rounded-t-md" />
-                    <Skeleton className="h-[65%] flex-1 rounded-t-md" />
-                    <Skeleton className="h-[80%] flex-1 rounded-t-md" />
-                    <Skeleton className="h-[55%] flex-1 rounded-t-md" />
-                  </div>
-                  <Skeleton className="h-3.5 w-full rounded" />
-                </div>
-              ) : trendData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={trendData}
-                    margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
+        {showSalesChart && (
+          <Card className="lg:col-span-2 border-border/80 shadow-2xs">
+            <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 gap-2">
+              <div>
+                <CardTitle className="text-sm font-semibold text-foreground">
+                  Daily Sales Revenue
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Real sales income recorded across your business.
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-1.5 bg-muted/60 p-0.5 rounded-lg border border-border/60 text-xs">
+                {[7, 14, 30].map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setChartDays(days)}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-[11px] font-medium transition-all cursor-pointer",
+                      chartDays === days
+                        ? "bg-card text-foreground font-semibold shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
                   >
-                    <defs>
-                      <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.25} />
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.15} />
-                    <XAxis
-                      dataKey="date"
-                      tickLine={false}
-                      axisLine={false}
-                      fontSize={11}
-                      stroke="currentColor"
-                      className="text-muted-foreground"
-                    />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      fontSize={11}
-                      stroke="currentColor"
-                      className="text-muted-foreground"
-                      tickFormatter={(val) =>
-                        val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val
-                      }
-                    />
-                    <Tooltip
-                      formatter={(val) => [
-                        `${currencySymbol} ${Number(val).toLocaleString("en-US", { minimumFractionDigits: 2 })}`,
-                        "Revenue",
-                      ]}
-                      labelFormatter={(lbl, payload) =>
-                        payload?.[0]?.payload?.fullDate || lbl
-                      }
-                      contentStyle={{
-                        borderRadius: "12px",
-                        backgroundColor: "var(--card)",
-                        border: "1px solid var(--border)",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="revenue"
-                      stroke="#10b981"
-                      strokeWidth={2.5}
-                      fillOpacity={1}
-                      fill="url(#revenueGrad)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-xs">
-                  <BarChart3 className="size-8 opacity-30 mb-2" />
-                  <span>No completed sales recorded in this period</span>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                    Last {days} Days
+                  </button>
+                ))}
+              </div>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="h-[270px] w-full">
+                {loading ? (
+                  <div className="h-full w-full flex flex-col justify-end gap-3 p-3">
+                    <div className="flex items-end justify-between gap-3 h-[210px] w-full px-2">
+                      <Skeleton className="h-[40%] flex-1 rounded-t-md" />
+                      <Skeleton className="h-[70%] flex-1 rounded-t-md" />
+                      <Skeleton className="h-[50%] flex-1 rounded-t-md" />
+                      <Skeleton className="h-[90%] flex-1 rounded-t-md" />
+                      <Skeleton className="h-[65%] flex-1 rounded-t-md" />
+                      <Skeleton className="h-[80%] flex-1 rounded-t-md" />
+                      <Skeleton className="h-[55%] flex-1 rounded-t-md" />
+                    </div>
+                    <Skeleton className="h-3.5 w-full rounded" />
+                  </div>
+                ) : trendData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={trendData}
+                      margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.25} />
+                          <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.15} />
+                      <XAxis
+                        dataKey="date"
+                        tickLine={false}
+                        axisLine={false}
+                        fontSize={11}
+                        stroke="currentColor"
+                        className="text-muted-foreground"
+                      />
+                      <YAxis
+                        tickLine={false}
+                        axisLine={false}
+                        fontSize={11}
+                        stroke="currentColor"
+                        className="text-muted-foreground"
+                        tickFormatter={(val) =>
+                          val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val
+                        }
+                      />
+                      <Tooltip
+                        formatter={(val) => [
+                          `${currencySymbol} ${Number(val).toLocaleString("en-US", { minimumFractionDigits: 2 })}`,
+                          "Revenue",
+                        ]}
+                        labelFormatter={(lbl, payload) =>
+                          payload?.[0]?.payload?.fullDate || lbl
+                        }
+                        contentStyle={{
+                          borderRadius: "12px",
+                          backgroundColor: "var(--card)",
+                          border: "1px solid var(--border)",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="revenue"
+                        stroke="#10b981"
+                        strokeWidth={2.5}
+                        fillOpacity={1}
+                        fill="url(#revenueGrad)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-xs">
+                    <BarChart3 className="size-8 opacity-30 mb-2" />
+                    <span>No completed sales recorded in this period</span>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Live Liquidity Breakdown Donut Chart (1 Col) */}
         <Card className="border-border/80 shadow-2xs flex flex-col justify-between">
@@ -769,25 +773,27 @@ export default function FinancialDashboard() {
           <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-blue-600" />
         </Link>
 
-        <Link
-          href="/accounting/reports"
-          className="flex items-center justify-between p-4 rounded-xl border border-border/80 bg-card hover:border-indigo-500/40 hover:bg-indigo-500/5 transition-all group shadow-2xs"
-        >
-          <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold">
-              <BarChart3 className="size-5" />
+        {canOpen("/accounting/reports") && (
+          <Link
+            href="/accounting/reports"
+            className="flex items-center justify-between p-4 rounded-xl border border-border/80 bg-card hover:border-indigo-500/40 hover:bg-indigo-500/5 transition-all group shadow-2xs"
+          >
+            <div className="flex items-center gap-3">
+              <div className="size-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold">
+                <BarChart3 className="size-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground group-hover:text-indigo-600 transition-colors">
+                  Financial Statements
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Trial balance, P&L & Balance Sheet
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-semibold text-foreground group-hover:text-indigo-600 transition-colors">
-                Financial Statements
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Trial balance, P&L & Balance Sheet
-              </p>
-            </div>
-          </div>
-          <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-indigo-600" />
-        </Link>
+            <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-indigo-600" />
+          </Link>
+        )}
       </div>
     </div>
   );

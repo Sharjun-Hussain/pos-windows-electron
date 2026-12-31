@@ -1,12 +1,15 @@
 "use client";
 
 import {
+  CheckCircle2,
   CircleAlert,
   Eye,
   EyeOff,
   History,
+  KeyRound,
   Search,
   SlidersHorizontal,
+  XCircle,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -68,16 +71,16 @@ const defaults = {
   enabled_features: ["ocr", "predictions"],
 };
 const muted = cn(hintCls, "leading-5");
-const labelCls = cn(fieldLabelCls, "font-normal");
+const labelCls = cn(fieldLabelCls, "font-medium");
 const field = cn(inputCls, "font-normal max-md:text-base max-md:h-10");
 const trigger = cn(
   selectTriggerCls,
   "w-full min-w-0 @2xl:max-w-md font-normal max-md:min-h-10",
 );
-const secondary = "text-[12.5px] font-normal max-md:h-10";
-const primary = cn(saveButtonCls, secondary);
+const secondary = "h-9 text-[12.5px] font-medium max-md:h-10";
+const primary = cn(saveButtonCls, "h-9 text-[12.5px] max-md:h-10");
 const row =
-  "grid items-start gap-3 py-4 @lg:py-5 @2xl:grid-cols-[minmax(180px,30%)_minmax(0,1fr)] @2xl:gap-8";
+  "grid items-start gap-3 py-4 @2xl:grid-cols-[minmax(190px,28%)_minmax(0,1fr)] @2xl:gap-8";
 
 async function request(token, path, body, signal, attempt = 0) {
   const response = await fetch(
@@ -98,17 +101,17 @@ async function request(token, path, body, signal, attempt = 0) {
   return result.data;
 }
 
-export function AiSettings() {
+export function AiSettings({ platform = false }) {
   const router = useRouter();
   const params = useSearchParams();
   const pathname = usePathname();
   const usageTab = params.get("subtab") === "usage";
   const { business, isLoading } = useAppSettings();
-  const essential = business?.subscription_tier === "Essential";
+  const essential = !platform && business?.subscription_tier === "Essential";
   const { data: session } = useSession();
   const token = session?.user?.accessToken || session?.accessToken;
   const { hasPermission } = usePermission();
-  const canEdit = hasPermission(PERMISSIONS.SETTINGS_AI);
+  const canEdit = platform || hasPermission(PERMISSIONS.SETTINGS_AI);
   const [saved, setSaved] = useState(null);
   const [settings, setSettings] = useState(defaults);
   const [usage, setUsage] = useState(null);
@@ -212,16 +215,20 @@ export function AiSettings() {
   const current = usageTab ? usage : saved;
   const stats = usage?.stats ?? settings.usage_stats;
   const logCount = usage?.logs?.length || 0;
+
   return (
     <SettingsCard
-      className="@container min-w-0 text-[13px] font-normal text-foreground"
+      className="@container min-w-0 rounded-xl border-border/80 text-[13px] font-normal text-foreground"
       bodyClassName="p-0"
     >
       {isLoading ? (
-        <p className="p-5">Loading AI settings…</p>
+        <div className="space-y-3 p-4">
+          <div className="h-10 animate-skeleton-shimmer rounded-lg bg-muted/60" />
+          <div className="h-36 animate-skeleton-shimmer rounded-lg bg-muted/60" />
+        </div>
       ) : essential ? (
         <div className="space-y-3 p-5">
-          <h2 className="text-sm font-normal">
+          <h2 className="text-sm font-semibold">
             AI is available on the Professional plan
           </h2>
           <p className={muted}>
@@ -247,46 +254,78 @@ export function AiSettings() {
             window.history.replaceState(null, "", `${pathname}?${next}`);
           }}
         >
-          <TabsList
-            aria-label="AI settings"
-            className={cn(
-              tabListCls,
-              "w-full flex-none justify-evenly border-b border-border px-2 @sm:justify-start @sm:px-5",
-            )}
-          >
-            {[
-              { id: "config", label: "Configuration", icon: SlidersHorizontal },
-              { id: "usage", label: "Usage history", icon: History },
-            ].map(({ id, label, icon }) => {
-              return (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/20 px-4">
+            <TabsList
+              aria-label="AI settings"
+              className={cn(
+                tabListCls,
+                "w-auto flex-none justify-start border-b-0",
+              )}
+            >
+              {[
+                {
+                  id: "config",
+                  label: "Configuration",
+                  icon: SlidersHorizontal,
+                },
+                { id: "usage", label: "Usage history", icon: History },
+              ].map(({ id, label, icon }) => (
                 <SettingsTabTrigger value={id} key={id} icon={icon}>
                   {label}
-                  {id === "usage" && logCount > 0 && ` (${count(logCount)})`}
+                  {id === "usage" && logCount > 0 && (
+                    <span className="ml-1 rounded bg-muted px-1.5 py-0 text-[10.5px] font-semibold text-muted-foreground tabular-nums">
+                      {count(logCount)}
+                    </span>
+                  )}
                 </SettingsTabTrigger>
-              );
-            })}
-          </TabsList>
+              ))}
+            </TabsList>
+
+            {saved && (
+              <div className="hidden items-center gap-1.5 py-2 @lg:flex">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-semibold",
+                    ready
+                      ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                      : "border-border bg-muted text-muted-foreground",
+                  )}
+                >
+                  <KeyRound className="size-3" />
+                  {provider.name}: {ready ? "Configured" : "No key"}
+                </span>
+                {modelName && (
+                  <span className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground">
+                    {modelName}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
           <TabsContent
             value={usageTab ? "usage" : "config"}
             className="mt-0 min-w-0"
           >
             {current === null ? (
-              <p className="p-5" aria-live="polite">
-                Loading {usageTab ? "usage history" : "AI settings"}…
-              </p>
+              <div className="space-y-3 p-4">
+                <div className="h-14 animate-skeleton-shimmer rounded-lg bg-muted/60" />
+                <div className="h-14 animate-skeleton-shimmer rounded-lg bg-muted/60" />
+                <div className="h-20 animate-skeleton-shimmer rounded-lg bg-muted/60" />
+              </div>
             ) : current === false ? (
-              <div className="flex flex-col gap-4 px-4 py-6 @lg:flex-row @lg:items-center @lg:justify-between @lg:px-6">
+              <div className="flex flex-col gap-4 px-4 py-6 @lg:flex-row @lg:items-center @lg:justify-between @lg:px-5">
                 <div role="alert" className="flex items-start gap-3">
                   <CircleAlert
                     aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400"
+                    className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
                   />
                   <div>
-                    <p>
+                    <p className="font-semibold text-foreground">
                       Couldn’t load {usageTab ? "usage history" : "AI settings"}
                       .
                     </p>
-                    <p className={cn(muted, "mt-1")}>
+                    <p className={cn(muted, "mt-0.5")}>
                       Try again, or refresh the page if the problem continues.
                     </p>
                   </div>
@@ -315,14 +354,14 @@ export function AiSettings() {
               />
             ) : (
               <form id="ai-settings-form" onSubmit={save}>
-                <div className="divide-y divide-gray-200 px-4 @lg:px-6 dark:divide-white/10">
+                <div className="divide-y divide-border/60 px-4 @lg:px-5">
                   <div className={row}>
                     <div>
                       <Label className={labelCls} htmlFor="ai-provider">
                         Provider
                       </Label>
-                      <p className={cn(muted, "mt-1")}>
-                        Choose which connection to manage.
+                      <p className={cn(muted, "mt-0.5")}>
+                        Choose which AI connection to manage.
                       </p>
                     </div>
                     <Select
@@ -352,13 +391,14 @@ export function AiSettings() {
                       </SelectContent>
                     </Select>
                   </div>
+
                   <div className={row}>
                     <div>
                       <Label className={labelCls} htmlFor="ai-key">
                         {provider.name} API key
                       </Label>
-                      <p className={cn(muted, "mt-1")}>
-                        Find this key in your {provider.name} account. Keep it
+                      <p className={cn(muted, "mt-0.5")}>
+                        Find this key in your {provider.name} dashboard. Keep it
                         private.
                       </p>
                     </div>
@@ -371,10 +411,13 @@ export function AiSettings() {
                             autoComplete="off"
                             spellCheck={false}
                             type={visible ? "text" : "password"}
-                            className={cn(field, "pr-11")}
+                            className={cn(
+                              field,
+                              "pr-11 font-mono text-[12.5px]",
+                            )}
                             disabled={locked}
                             value={key}
-                            placeholder="Enter API key"
+                            placeholder="sk-…"
                             onChange={(e) => {
                               setSettings({
                                 ...settings,
@@ -391,15 +434,15 @@ export function AiSettings() {
                               visible ? "Hide API key" : "Show API key"
                             }
                             onClick={() => setVisible(!visible)}
-                            className="absolute inset-y-0 right-0 h-full text-muted-foreground"
+                            className="absolute inset-y-0 right-0 h-full text-muted-foreground hover:text-foreground"
                           >
-                            {visible ? <EyeOff size={17} /> : <Eye size={17} />}
+                            {visible ? <EyeOff size={16} /> : <Eye size={16} />}
                           </Button>
                         </div>
                         <Button
                           variant="outline"
                           type="button"
-                          className={secondary}
+                          className={cn(secondary, "shrink-0")}
                           disabled={locked || !key.trim()}
                           onClick={testConnection}
                         >
@@ -410,30 +453,43 @@ export function AiSettings() {
                         id="ai-key-status"
                         aria-live="polite"
                         className={cn(
-                          muted,
-                          tested === true &&
-                            "text-emerald-600 dark:text-emerald-400",
-                          tested === false &&
-                            "text-destructive dark:text-destructive",
+                          "inline-flex items-center gap-1.5 text-[11.5px] font-medium",
+                          tested === true || ready
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : tested === false
+                              ? "text-rose-600 dark:text-rose-400"
+                              : "text-muted-foreground",
                         )}
                       >
-                        {tested === true
-                          ? "Connection verified."
-                          : tested === false
-                            ? "Connection failed. Check the key and try again."
-                            : ready
-                              ? "A key is saved for this provider."
-                              : "Test the connection to select a model."}
+                        {tested === true ? (
+                          <>
+                            <CheckCircle2 className="size-3.5" /> Connection
+                            verified.
+                          </>
+                        ) : tested === false ? (
+                          <>
+                            <XCircle className="size-3.5" /> Connection failed.
+                            Check the key and try again.
+                          </>
+                        ) : ready ? (
+                          <>
+                            <CheckCircle2 className="size-3.5" /> A key is saved
+                            for this provider.
+                          </>
+                        ) : (
+                          "Test the connection to unlock model selection."
+                        )}
                       </p>
                     </div>
                   </div>
+
                   <div className={row}>
                     <div>
                       <Label className={labelCls} htmlFor="ai-model">
                         Default model
                       </Label>
-                      <p className={cn(muted, "mt-1")}>
-                        Used for product generation and processing.
+                      <p className={cn(muted, "mt-0.5")}>
+                        Used for invoice scanning, generation, and forecasts.
                       </p>
                     </div>
                     <div className="min-w-0">
@@ -466,23 +522,27 @@ export function AiSettings() {
                         </SelectContent>
                       </Select>
                       {!Object.hasOwn(provider.models, model) && (
-                        <p className={cn(muted, "mt-2 break-all")}>
+                        <p className={cn(muted, "mt-1.5 break-all")}>
                           Current selection: {modelName}
                         </p>
                       )}
                     </div>
                   </div>
                 </div>
-                <div className="border-t border-gray-200 px-4 @lg:px-6 dark:border-white/10">
-                  <div className={row}>
+
+                {/* Usage Snapshot Strip */}
+                <div className="border-t border-border/60 bg-muted/15 px-4 py-4 @lg:px-5">
+                  <div className={cn(row, "py-0")}>
                     <div>
-                      <h2 className={labelCls}>Organization usage</h2>
-                      <p className={cn(muted, "mt-1")}>
-                        Across all users in your organization.
+                      <h2 className={labelCls}>
+                        {platform ? "Platform usage" : "Organization usage"}
+                      </h2>
+                      <p className={cn(muted, "mt-0.5")}>
+                        Cumulative tokens and request count.
                       </p>
                     </div>
                     {stats || usage ? (
-                      <dl className="grid grid-cols-2 gap-y-4 @3xl:grid-cols-4 @3xl:divide-x @3xl:divide-gray-200 @3xl:dark:divide-white/10 @3xl:[&>div:not(:first-child)]:pl-4">
+                      <dl className="grid grid-cols-2 gap-2.5 @3xl:grid-cols-4">
                         {[
                           [
                             "Total tokens",
@@ -506,9 +566,14 @@ export function AiSettings() {
                               settings.usage_stats?.completion_tokens,
                           ],
                         ].map(([name, value]) => (
-                          <div key={name}>
-                            <dt className={muted}>{name}</dt>
-                            <dd className="mt-1 break-all text-sm tabular-nums">
+                          <div
+                            key={name}
+                            className="rounded-lg border border-border/70 bg-card px-3 py-2"
+                          >
+                            <dt className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+                              {name}
+                            </dt>
+                            <dd className="mt-0.5 break-all text-[15px] font-bold text-foreground tabular-nums">
                               {count(value)}
                             </dd>
                           </div>
@@ -526,11 +591,12 @@ export function AiSettings() {
               </form>
             )}
           </TabsContent>
+
           {saved && (!usageTab || changed) && (
-            <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-gray-200 bg-gray-50 px-4 py-3 @lg:px-6 dark:border-white/10 dark:bg-white/[0.025] [&>button]:grow @lg:[&>button]:grow-0">
+            <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-xl border-t border-border/70 bg-muted/25 px-4 py-2.5 @lg:px-5 [&>button]:grow @lg:[&>button]:grow-0">
               {changed && (
                 <>
-                  <span className={cn(muted, "mr-auto w-full @lg:w-auto")}>
+                  <span className="mr-auto w-full text-[11.5px] font-semibold text-amber-700 @lg:w-auto dark:text-amber-400">
                     Unsaved changes
                   </span>
                   <Button
@@ -610,10 +676,13 @@ function Usage({ data, fallback, organization }) {
     .filter(({ cells }) =>
       cells.join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
+
   return (
     <div className="space-y-4 p-4 @lg:p-5">
       <div>
-        <h2 className="mb-3 text-sm font-normal">Usage by organization</h2>
+        <h2 className="mb-2 text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
+          Usage by organization
+        </h2>
         <UsageTable
           headers={[
             "Organization",
@@ -637,19 +706,21 @@ function Usage({ data, fallback, organization }) {
         />
       </div>
       <div>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-normal">Request history</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2.5">
+          <h2 className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
+            Request history
+          </h2>
           {logs.length > 0 && (
             <div className="relative w-full @lg:max-w-64">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-500 dark:text-gray-400"
+                className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
               />
               <Input
                 type="search"
-                placeholder="Search requests"
+                placeholder="Search requests…"
                 aria-label="Search requests"
-                className={cn(field, "pl-9")}
+                className="h-8 rounded-lg border-border bg-background pl-8 text-[12.5px]"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
               />
@@ -672,14 +743,11 @@ function Usage({ data, fallback, organization }) {
         ) : (
           <p
             aria-live="polite"
-            className={cn(
-              muted,
-              "border-t border-gray-200 py-6 text-center dark:border-white/10",
-            )}
+            className="rounded-lg border border-dashed border-border py-8 text-center text-[12.5px] text-muted-foreground"
           >
             {logs.length
               ? "No requests match your search."
-              : "No AI requests yet."}
+              : "No AI requests recorded yet."}
           </p>
         )}
       </div>
@@ -689,40 +757,42 @@ function Usage({ data, fallback, organization }) {
 
 function UsageTable({ headers, rows }) {
   return (
-    <Table className="block table-fixed text-left text-[13px] [overflow-wrap:anywhere] @4xl:table">
-      <TableHeader className="hidden bg-muted/50 @4xl:table-header-group">
-        <TableRow>
-          {headers.map((label) => (
-            <TableHead
-              key={label}
-              scope="col"
-              className={cn(labelCls, "whitespace-normal p-2")}
-            >
-              {label}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody className="block border-y @4xl:table-row-group">
-        {rows.map(({ id, cells }) => (
-          <TableRow
-            key={id ?? cells.join("|")}
-            className="block py-3 @4xl:table-row"
-          >
-            {headers.map((label, i) => (
-              <TableCell
+    <div className="overflow-hidden rounded-lg border border-border/70">
+      <Table className="block table-fixed text-left text-[12.5px] [overflow-wrap:anywhere] @4xl:table">
+        <TableHeader className="hidden bg-muted/50 @4xl:table-header-group">
+          <TableRow className="border-border/70 hover:bg-transparent">
+            {headers.map((label) => (
+              <TableHead
                 key={label}
-                className="grid grid-cols-[38%_1fr] gap-3 whitespace-normal px-0 py-1 text-right align-top tabular-nums @4xl:table-cell @4xl:px-2 @4xl:py-3 @4xl:text-left"
+                scope="col"
+                className="whitespace-normal px-3 py-2 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground"
               >
-                <span className={cn(muted, "text-left @4xl:hidden")}>
-                  {label}
-                </span>
-                {cells[i]}
-              </TableCell>
+                {label}
+              </TableHead>
             ))}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody className="block divide-y divide-border/50 @4xl:table-row-group">
+          {rows.map(({ id, cells }) => (
+            <TableRow
+              key={id ?? cells.join("|")}
+              className="block py-2.5 transition-colors hover:bg-muted/35 @4xl:table-row"
+            >
+              {headers.map((label, i) => (
+                <TableCell
+                  key={label}
+                  className="grid grid-cols-[38%_1fr] gap-3 whitespace-normal px-3 py-1 text-right align-top tabular-nums @4xl:table-cell @4xl:py-2.5 @4xl:text-left"
+                >
+                  <span className={cn(muted, "text-left @4xl:hidden")}>
+                    {label}
+                  </span>
+                  <span className="text-foreground">{cells[i]}</span>
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }

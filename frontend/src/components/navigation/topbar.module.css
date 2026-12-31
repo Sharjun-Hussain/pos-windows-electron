@@ -1,0 +1,107 @@
+/* Topbar icons: each one makes one small move when pointed at. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .search svg,
+  .pos svg > *,
+  .new svg,
+  .back svg,
+  .apps svg > *,
+  .bell svg,
+  .rowIcon {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .search:hover svg {
+    animation: look 0.6s ease-in-out;
+  }
+
+  .back svg {
+    transition: transform 0.25s cubic-bezier(0.34, 1.6, 0.5, 1);
+  }
+  .back:hover svg {
+    transform: translateX(-3px);
+  }
+
+  /* The screen switches on. */
+  .pos:hover svg > rect {
+    animation: glow 0.7s ease-out;
+  }
+
+  .new svg {
+    transition: transform 0.35s cubic-bezier(0.34, 1.6, 0.5, 1);
+  }
+  .new:hover svg {
+    transform: rotate(90deg);
+  }
+  .new[data-state="open"] svg {
+    transform: rotate(135deg);
+  }
+
+  .apps:hover svg > * {
+    animation: tap 0.4s cubic-bezier(0.34, 1.6, 0.5, 1);
+  }
+  .apps:hover svg > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .apps:hover svg > :nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .apps:hover svg > :nth-child(4) {
+    animation-delay: 0.18s;
+  }
+
+  .bell svg {
+    transform-origin: 50% 10%;
+  }
+  .bell:hover svg,
+  .bellNew svg {
+    animation: ring 0.8s ease-in-out;
+  }
+
+  .note:hover .rowIcon,
+  .row[data-selected="true"] .rowIcon {
+    animation: tap 0.35s cubic-bezier(0.34, 1.6, 0.5, 1);
+  }
+}
+
+@keyframes look {
+  30% {
+    transform: translate(-2px, -2px);
+  }
+  65% {
+    transform: translate(2px, -1px);
+  }
+}
+@keyframes glow {
+  0%,
+  40% {
+    fill: transparent;
+  }
+  20%,
+  60% {
+    fill: currentColor;
+  }
+  100% {
+    fill: transparent;
+  }
+}
+@keyframes tap {
+  40% {
+    transform: scale(0.75);
+  }
+}
+@keyframes ring {
+  15% {
+    transform: rotate(14deg);
+  }
+  35% {
+    transform: rotate(-12deg);
+  }
+  55% {
+    transform: rotate(8deg);
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}

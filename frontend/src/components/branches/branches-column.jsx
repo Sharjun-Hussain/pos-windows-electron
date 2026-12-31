@@ -8,6 +8,7 @@ import {
   MapPin,
   MoreHorizontal,
   Phone,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

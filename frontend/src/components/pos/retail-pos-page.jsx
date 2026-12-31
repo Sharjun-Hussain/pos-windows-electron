@@ -55,6 +55,7 @@ import { UtilitySidebar } from "./components/UtilitySidebar";
 import { SalesReturnModal } from "./components/SalesReturnModal";
 import { db } from "@/lib/indexedDB/db";
 import { useLiveQuery } from "dexie-react-hooks";
+import { customModule } from "@/lib/moduleOverrides";
 
 export default function RetailPosPage() {
   const router = useRouter();
@@ -81,7 +82,7 @@ export default function RetailPosPage() {
   const { data: businessResponse } = useBusinessSettings();
   const { data: posResponse } = useModularSettings("pos");
   const { data: generalResponse } = useModularSettings("general");
-  const { business, loyalty, general, localization, refreshSettings } = useAppSettings();
+  const { business, can, loyalty, general, localization, refreshSettings } = useAppSettings();
   const { t } = useTranslation();
   const { playBeep } = useBeep();
 
@@ -92,11 +93,12 @@ export default function RetailPosPage() {
 
   // Shift module entitlement — mirrors Settings > POS toggle gating.
   // Without the module, shifts stay off even if stored requireShift is true.
-  const isShiftEnabled =
+  const isShiftEnabled = can('shift_management',
     business?.plan?.features?.includes('shift_management') ||
     business?.plan?.features?.includes('all_features') ||
-    business?.module_overrides?.includes('shift_management') ||
-    business?.subscription_tier === 'Enterprise';
+    customModule(business?.module_overrides, 'shift_management') ||
+    business?.subscription_tier === 'Enterprise'
+  );
 
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine : true,
@@ -1134,7 +1136,7 @@ export default function RetailPosPage() {
     [state.customer, state.cart, playBeep],
   );
 
-  const handleOpenCalculator = useCallback(() => setIsCalculatorOpen(true), []);
+  const handleOpenCalculator = useCallback(() => setActiveDialog("calculator"), []);
 
   const handleEnterPress = useCallback(() => {
     const searchInput = document.getElementById("pos-global-search");

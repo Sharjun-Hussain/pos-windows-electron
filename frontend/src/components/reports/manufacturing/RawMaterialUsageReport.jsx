@@ -25,6 +25,7 @@ import {
   Check,
   CalendarDays,
   TrendingUp,
+  Boxes,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";

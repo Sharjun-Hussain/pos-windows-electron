@@ -158,13 +158,7 @@ const userSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Invalid email address"),
-  password: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .refine((val) => !val || val.length >= 8, {
-      message: "Password must be at least 8 characters",
-    }),
+  password: z.string().optional().or(z.literal("")),
   password_confirmation: z.string().optional().or(z.literal("")),
   organizationId: z.string().min(1, "Organization is required"),
   roleId: z.string().min(1, "Role is required"),
@@ -492,7 +486,7 @@ const UserFormDialog = ({
     },
   });
 
-  const { reset, handleSubmit, control, watch, setValue, setError, clearErrors } = form;
+  const { reset, handleSubmit, control, watch, setValue } = form;
   const selectedOrgId = watch("organizationId");
   const currentBranchIds = watch("branchIds");
 
@@ -518,7 +512,7 @@ const UserFormDialog = ({
           password: "",
           password_confirmation: "",
           roleId: "",
-          organizationId: String(session?.user?.organization_id || organizations[0]?.id || ""),
+          organizationId: isSuperAdmin ? "" : String(session?.user?.organization_id || ""),
           branchIds: [],
           isActive: true,
         });
@@ -529,15 +523,6 @@ const UserFormDialog = ({
       setOtpValue("");
     }
   }, [isOpen, initialData, reset, isSuperAdmin, session]);
-
-  useEffect(() => {
-    if (isOpen && !initialData && !selectedOrgId) {
-      const fallbackOrgId = String(session?.user?.organization_id || organizations[0]?.id || "");
-      if (fallbackOrgId) {
-        setValue("organizationId", fallbackOrgId, { shouldValidate: true });
-      }
-    }
-  }, [isOpen, initialData, selectedOrgId, session, organizations, setValue]);
 
   const handleRequestCode = async () => {
     const email = watch("email");
@@ -608,45 +593,14 @@ const UserFormDialog = ({
   };
 
   const onSubmit = async (data) => {
-    clearErrors();
-    if (!initialData && !data.password) {
-      setError("password", { type: "manual", message: "Password is required" });
-      return;
-    }
-    if (!initialData && data.password.length < 8) {
-      setError("password", { type: "manual", message: "Password must be at least 8 characters" });
-      return;
-    }
-    const payload = {
-      ...data,
-      organizationId: data.organizationId || String(session?.user?.organization_id || organizations[0]?.id || ""),
-    };
-    if (!payload.organizationId) {
-      setError("organizationId", { type: "manual", message: "Organization is required" });
-      return;
-    }
     setIsSubmitting(true);
     try {
-      await onSave(payload, initialData?.id);
+      await onSave(data, initialData?.id);
       onClose();
     } catch (error) {
       console.error("Failed to save user:", error);
-      const msg = error?.message || "Failed to provision user.";
-      if (/email/i.test(msg)) {
-        setError("email", { type: "server", message: msg });
-      } else if (/password/i.test(msg)) {
-        setError("password", { type: "server", message: msg });
-      } else {
-        toast.error(msg);
-      }
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const onInvalid = (errors) => {
-    if (errors.organizationId && !isSuperAdmin) {
-      toast.error(errors.organizationId.message || "Organization is required.");
     }
   };
 
@@ -658,7 +612,7 @@ const UserFormDialog = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[550px] p-0 border-none bg-card/95 backdrop-blur-xl shadow-3xl rounded-3xl overflow-hidden">
         <Form {...form}>
-          <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
+          <form onSubmit={handleSubmit(onSubmit)}>
             <DialogHeader className="px-6 py-4 bg-emerald-500/5 border-b border-border/40">
               <div className="flex items-center gap-4">
                 <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 shadow-sm">
@@ -686,7 +640,7 @@ const UserFormDialog = ({
                       <FormControl>
                         <Input placeholder="John" {...field} className="h-9 bg-background border-border rounded-md focus-visible:ring-emerald-500 transition-all font-medium text-sm" />
                       </FormControl>
-                      <FormMessage className="text-[11px] font-medium text-red-500" />
+                      <FormMessage className="text-[10px] font-medium" />
                     </FormItem>
                   )}
                 />
@@ -699,7 +653,7 @@ const UserFormDialog = ({
                       <FormControl>
                         <Input placeholder="Doe" {...field} className="h-9 bg-background border-border rounded-md focus-visible:ring-emerald-500 transition-all font-medium text-sm" />
                       </FormControl>
-                      <FormMessage className="text-[11px] font-medium text-red-500" />
+                      <FormMessage className="text-[10px] font-medium" />
                     </FormItem>
                   )}
                 />
@@ -716,15 +670,94 @@ const UserFormDialog = ({
                         <Input
                           placeholder="staff@enterprise.com"
                           {...field}
-                          className="h-9 bg-background border-border rounded-md focus-visible:ring-emerald-500 transition-all font-medium text-sm flex-1"
-                          disabled={!!initialData}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            field.onChange(val);
+                            if (emailVerified) setEmailVerified(false);
+                          }}
+                          className={cn(
+                            "h-9 bg-background border-border rounded-md focus-visible:ring-emerald-500 transition-all font-medium text-sm flex-1",
+                            emailVerified && "border-emerald-500 bg-emerald-500/5 text-emerald-700",
+                            verificationRequested && !emailVerified && "bg-muted/50 border-emerald-500/30"
+                          )}
+                          disabled={!!initialData || emailVerified || verificationRequested}
                         />
                       </FormControl>
+                      {!initialData && !emailVerified && !verificationRequested && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleRequestCode}
+                          disabled={isRequesting}
+                          className="h-9 border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/5 px-4 font-bold"
+                        >
+                          {isRequesting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify Email"}
+                        </Button>
+                      )}
+                      {!initialData && verificationRequested && !emailVerified && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setVerificationRequested(false);
+                            setOtpValue("");
+                          }}
+                          className="h-9 text-red-500 hover:text-red-600 hover:bg-red-50 font-bold text-xs"
+                        >
+                          Change Email?
+                        </Button>
+                      )}
+                      {emailVerified && (
+                        <div className="flex items-center gap-1.5 px-3 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 rounded-md text-xs font-bold">
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          VERIFIED
+                        </div>
+                      )}
                     </div>
-                    <FormMessage className="text-[11px] font-medium text-red-500" />
+                    <FormMessage className="text-[10px] font-medium" />
                   </FormItem>
                 )}
               />
+
+              {verificationRequested && !emailVerified && (
+                <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-bold text-emerald-700 flex items-center gap-2">
+                      <Mail className="h-3.5 w-3.5" />
+                      ENTER VERIFICATION CODE
+                    </Label>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => setVerificationRequested(false)}
+                      className="h-6 w-6 p-0 hover:bg-emerald-500/10"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="6-digit code"
+                      value={otpValue}
+                      onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      className="h-9 bg-white border-emerald-500/30 focus-visible:ring-emerald-500 font-mono tracking-widest text-center text-base font-bold"
+                    />
+                    <Button
+                      type="button"
+                      onClick={handleVerifyOtp}
+                      disabled={isVerifying || otpValue.length < 6}
+                      className="h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5"
+                    >
+                      {isVerifying ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify Code"}
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground font-medium">
+                    Please check your inbox. If you don't see it, check your spam folder.
+                  </p>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <FormField
@@ -748,7 +781,7 @@ const UserFormDialog = ({
                           {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                         </button>
                       </div>
-                      <FormMessage className="text-[11px] font-medium text-red-500" />
+                      <FormMessage className="text-[10px] font-medium" />
                     </FormItem>
                   )}
                 />
@@ -771,7 +804,7 @@ const UserFormDialog = ({
                           {showConfirmPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                         </button>
                       </div>
-                      <FormMessage className="text-[11px] font-medium text-red-500" />
+                      <FormMessage className="text-[10px] font-medium" />
                     </FormItem>
                   )}
                 />
@@ -808,7 +841,7 @@ const UserFormDialog = ({
                             ))}
                           </SelectContent>
                         </Select>
-                        <FormMessage className="text-[11px] font-medium text-red-500" />
+                        <FormMessage className="text-[10px] font-medium" />
                       </FormItem>
                     )}
                   />
@@ -836,7 +869,7 @@ const UserFormDialog = ({
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormMessage className="text-[11px] font-medium text-red-500" />
+                      <FormMessage className="text-[10px] font-medium" />
                     </FormItem>
                   )}
                 />
@@ -872,7 +905,7 @@ const UserFormDialog = ({
                         </div>
                       ))}
                     </div>
-                    <FormMessage className="text-[11px] font-medium text-red-500" />
+                    <FormMessage className="text-[10px] font-medium" />
                   </FormItem>
                 )}
               />
@@ -900,10 +933,13 @@ const UserFormDialog = ({
               <Button variant="outline" type="button" onClick={onClose} disabled={isSubmitting} className="h-9 px-5 border-border/60 font-medium text-sm transition-all">
                 {initialData ? "Reject Changes" : "Cancel"}
               </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="h-9 px-8 text-white font-medium text-sm shadow-sm transition-all active:scale-95 border-none bg-emerald-600 hover:bg-emerald-700"
+              <Button 
+                type="submit" 
+                disabled={isSubmitting || (!initialData && !emailVerified)} 
+                className={cn(
+                  "h-9 px-8 text-white font-medium text-sm shadow-sm transition-all active:scale-95 border-none",
+                  !initialData && !emailVerified ? "bg-gray-400 cursor-not-allowed" : "bg-emerald-600 hover:bg-emerald-700"
+                )}
               >
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : (initialData ? <Check className="w-4 h-4 mr-2" /> : <Settings className="w-4 h-4 mr-2" />)}
                 {initialData ? "Commit Refinement" : "Initialize Member"}
@@ -953,7 +989,7 @@ const PermissionMatrix = ({ roles, permissions, onToggle, isUpdating }) => {
                   <TableCell className="sticky left-0 z-20 bg-muted border-r border-border/40 py-2.5 px-8 text-xs font-bold text-emerald-600 shadow-sm" colSpan={1}>
                     {group}
                   </TableCell>
-                  <TableCell colSpan={roles.filter(role => isSuperAdmin || role.name !== 'Super Admin').length} className="bg-muted/30" />
+                  <TableCell colSpan={roles.length} className="bg-muted/30" />
                 </TableRow>
 
                 {groupedPermissions[group].map((perm) => (
@@ -1026,7 +1062,7 @@ const PermissionMatrix = ({ roles, permissions, onToggle, isUpdating }) => {
 // --- MAIN PAGE COMPONENT ---
 export default function UserManagement() {
   const { data: session, status } = useSession();
-  const { business } = useAppSettings();
+  const { business, can, capabilities } = useAppSettings();
   const router = useRouter();
   const { canView } = usePermission();
 
@@ -1057,8 +1093,9 @@ export default function UserManagement() {
   const isSuperAdmin = session?.user?.roles?.includes('Super Admin');
 
   const maxUsers = business?.plan?.max_users || (business?.is_master ? Infinity : 0);
-  const userLimitReached = !isSuperAdmin && !business?.is_master && users.length >= maxUsers;
-  const canManageRBAC = isSuperAdmin || business?.is_master || (business?.subscription_tier !== 'Essential');
+  // New plans can add users on top of the plan, so there the server decides.
+  const userLimitReached = !capabilities?.access && !isSuperAdmin && !business?.is_master && users.length >= maxUsers;
+  const canManageRBAC = isSuperAdmin || business?.is_master || can('staff_management', business?.subscription_tier !== 'Essential');
 
   const filteredUsers = useMemo(() => {
     return users.filter((u) =>
@@ -1200,8 +1237,8 @@ export default function UserManagement() {
         fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/organizations`, { headers })
           .then(r => r.json())
           .then(d => {
-            if (d.status === "success" || d.success === true || Array.isArray(d.data)) {
-              setOrganizations(Array.isArray(d.data?.data) ? d.data.data : (Array.isArray(d.data) ? d.data : []));
+            if (d.status === "success") {
+              setOrganizations(d.data.data || d.data);
             }
           }).catch(e => console.error("Proactive Organizations Load Error", e));
       }
@@ -1393,7 +1430,7 @@ export default function UserManagement() {
         <div className="flex items-center gap-3">
           <ProtectedComponent permission={PERMISSIONS.USER_CREATE}>
             <Button
-              onClick={() => { setEditingUser(null); setIsUserDialogOpen(true); }}
+              onClick={() => setIsUserDialogOpen(true)}
               disabled={userLimitReached}
               className={cn(
                 "h-9 px-5 rounded-md text-white font-medium text-sm shadow-sm transition-all active:scale-95 border-none",

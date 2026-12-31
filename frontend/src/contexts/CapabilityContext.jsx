@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useMemo } from "react";
 import { useAppSettings } from "@/app/hooks/useAppSettings";
+import { canOpen, canUse } from "@/lib/planAccess";
 import { useSession } from "next-auth/react";
 
 const CapabilityContext = createContext({
@@ -14,6 +15,8 @@ const CapabilityContext = createContext({
   hasChannel: () => true,
   hasModule: () => true,
   hasFeature: () => false,
+  can: (_keys, before = true) => before,
+  canOpen: (_url, before = true) => before,
 });
 
 export function CapabilityProvider({ children }) {
@@ -56,6 +59,9 @@ export function CapabilityProvider({ children }) {
     };
 
     return {
+      // New plans answer from the plan; old plans get `before` back.
+      can: (keys, before) => canUse(liveCapabilities, keys, before),
+      canOpen: (url, before) => canOpen(liveCapabilities, url, before),
       capabilities: liveCapabilities || null,
       mode,
       isV2,

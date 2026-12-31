@@ -20,6 +20,7 @@
 import defaultBrandLogo from "@/assets/logo.png";
 import defaultBrandIcon from "@/assets/icon.png";
 import defaultBrandLogoWhite from "@/assets/ERP_logo_white.png";
+import defaultBrandSymbol from "@/assets/codesk-symbol.png";
 
 const pick = (value, fallback) => {
   const clean = typeof value === "string" ? value.trim() : "";
@@ -79,6 +80,10 @@ export const BRAND = Object.freeze({
   icon: resolveAssetUrl(pick(process.env.NEXT_PUBLIC_BRAND_ICON, defaultBrandIcon)),
   logoWhite: resolveAssetUrl(
     pick(process.env.NEXT_PUBLIC_BRAND_LOGO_WHITE, defaultBrandLogoWhite),
+  ),
+  // Symbol only (transparent), for small spots such as the sidebar
+  symbol: resolveAssetUrl(
+    pick(process.env.NEXT_PUBLIC_BRAND_SYMBOL, defaultBrandSymbol),
   ),
 });
 

@@ -6,7 +6,26 @@ import { toast } from "sonner";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
 import { db, syncMasterData } from "@/lib/indexedDB/db";
-import { getImageUrl } from "@/lib/utils";
+
+function getImageUrl(imageField) {
+  if (!imageField) return null;
+  
+  let path = imageField;
+  try {
+    const images = typeof imageField === 'string' && imageField.startsWith('[') ? JSON.parse(imageField) : imageField;
+    if (Array.isArray(images) && images.length > 0) {
+      path = images[0];
+    }
+  } catch (e) {}
+
+  if (typeof path === "string" && (path.startsWith("http") || path.startsWith("//"))) return path;
+  
+  if (typeof path === "string" && path.length > 0) {
+    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace("/api/v1", "");
+    return `${baseUrl}/${encodeURI(path.replace(/\\/g, "/"))}`;
+  }
+  return null;
+}
 
 export function usePosData() {
   const { data: nextAuthSession } = useSession();
@@ -111,6 +130,10 @@ export function usePosData() {
             cache: 'no-store',
             signal: AbortSignal.timeout(10000) // 10s timeout
           }).then(async res => {
+            // A part the plan does not include is simply empty, not a failed sync.
+            if (res.status === 403 && (await res.clone().json().catch(() => null))?.code === 'MODULE_NOT_ENABLED') {
+              return { status: 'success', data: [] };
+            }
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return res.json();
           })

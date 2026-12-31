@@ -29,6 +29,7 @@ import {
   Download, Plus, MoreHorizontal, Pencil, Trash2,
   Loader2, CheckCircle2, XCircle, Activity, AlertTriangle
 } from "lucide-react";
+import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { usePermission } from "@/hooks/use-permission";
 import { MODULES } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
@@ -73,7 +74,8 @@ export default function EmployeesPage() {
   const router = useRouter();
   const { canCreate, canUpdate, canDelete } = usePermission();
 
-  const isEssential = session?.user?.organization?.subscription_tier === "Essential" && !session?.user?.organization?.is_master;
+  const { can } = useAppSettings();
+  const isEssential = !can(["staff_management", "hrm_suite"], !(session?.user?.organization?.subscription_tier === "Essential" && !session?.user?.organization?.is_master));
 
   useEffect(() => {
     if (status === "unauthenticated") {

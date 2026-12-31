@@ -15,18 +15,10 @@ const TOURS = {
       }
     },
     {
-      element: "#dashboard-theme-toggle",
-      popover: {
-        title: "Interface Comfort",
-        description: "Switch between Dark and Light modes instantly to suit your lighting environment.",
-        position: "bottom"
-      }
-    },
-    {
       element: "#dashboard-user-menu",
       popover: {
         title: "Personal Profile",
-        description: "Manage your account, change your password, and logout securely here.",
+        description: "Your account, dark mode, full screen, page size and log out are all here.",
         position: "bottom"
       }
     },
@@ -41,8 +33,8 @@ const TOURS = {
     {
       element: "#stats-invoices",
       popover: {
-        title: "Pending Invoices",
-        description: "Monitor your active sales files and invoices that require attention or finalization.",
+        title: "Due Sales",
+        description: "See how many completed sales are not fully paid yet. Click to open the list.",
         position: "bottom"
       }
     },
@@ -130,7 +122,7 @@ const TOURS = {
       element: "#dashboard-quick-access",
       popover: {
         title: "Unlock Full Power",
-        description: "While the sidebar isn't visible on this root page, simply click any of these 'Quick Access' buttons to go deep inside the app. Once inside, you'll find the full sidebar navigation and complete system setup waiting for you!",
+        description: "Click any of these 'Quick Access' buttons to jump straight to a daily task, or use the sidebar to reach every module.",
         position: "top"
       }
     },

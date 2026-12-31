@@ -12,7 +12,16 @@
  * shell's search input) do not re-render entire section subtrees.
  */
 
-import { Loader2, Save } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Loader2,
+  Lock,
+  Save,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -348,5 +357,256 @@ export const SettingsTabTrigger = React.memo(function SettingsTabTrigger({
       {Icon && <Icon className={tabIconCls} />}
       {children}
     </TabsTrigger>
+  );
+});
+
+/**
+ * Standard plan-gate / upgrade screen matching the ERP design system
+ * (dark neutral surfaces, subtle emerald radial glow, hairline borders,
+ * split hero + tier breakdown panel).
+ *
+ * @param {object} props
+ * @param {string} props.title
+ * @param {React.ReactNode} props.description
+ * @param {string} [props.currentPlan] e.g. "Essential Plan"
+ * @param {string} [props.requiredPlan] e.g. "Professional & Enterprise"
+ * @param {string[]} [props.highlights] short bullet list of unlocked capabilities
+ * @param {Array<{name: string, description: string, badge?: string, recommended?: boolean}>} [props.tiers]
+ * @param {React.ReactNode} [props.preview] optional visual preview rendered in the right panel
+ * @param {string} [props.ctaLabel] default "Upgrade Plan"
+ * @param {() => void} [props.onUpgrade]
+ * @param {string} [props.upgradeHref] default "/settings?tab=subscription"
+ * @param {React.ReactNode} [props.secondaryAction]
+ * @param {string} [props.footnote] reassuring note below the CTA
+ * @param {import("lucide-react").LucideIcon} [props.icon] default Lock
+ * @param {string} [props.className]
+ */
+export const FeatureLockedCard = React.memo(function FeatureLockedCard({
+  title,
+  description,
+  currentPlan = "Essential Plan",
+  requiredPlan,
+  highlights,
+  tiers,
+  preview,
+  ctaLabel = "Upgrade Plan",
+  onUpgrade,
+  upgradeHref = "/settings?tab=subscription",
+  secondaryAction,
+  footnote = "Instant activation · Your existing data stays intact",
+  icon: Icon = Lock,
+  className,
+}) {
+  const handleUpgrade = () => {
+    if (onUpgrade) {
+      onUpgrade();
+      return;
+    }
+    if (typeof window !== "undefined") {
+      window.location.href = upgradeHref;
+    }
+  };
+
+  const hasTiers = Array.isArray(tiers) && tiers.length > 0;
+  const hasSidePanel = hasTiers || Boolean(preview);
+  const hasHighlights = Array.isArray(highlights) && highlights.length > 0;
+
+  return (
+    <section
+      className={cn(
+        "relative mx-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-white/[0.08] dark:bg-[#141518] dark:shadow-[0_28px_70px_-30px_rgba(0,0,0,0.75)]",
+        className,
+      )}
+    >
+      {/* Ambient emerald glow + crisp top hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_60%_at_12%_0%,rgba(16,185,129,0.10),transparent_70%)] dark:bg-[radial-gradient(ellipse_55%_60%_at_12%_0%,rgba(16,185,129,0.14),transparent_70%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent"
+      />
+
+      <div
+        className={cn(
+          "relative grid grid-cols-1",
+          hasSidePanel && "lg:grid-cols-12",
+        )}
+      >
+        {/* Left: Hero copy, highlights & CTA */}
+        <div
+          className={cn(
+            "flex flex-col justify-center p-6 sm:p-8 lg:p-10",
+            hasSidePanel ? "lg:col-span-7" : "mx-auto max-w-2xl items-center text-center",
+          )}
+        >
+          {/* Plan progression pills */}
+          {(currentPlan || requiredPlan) && (
+            <div
+              className={cn(
+                "mb-5 flex flex-wrap items-center gap-2",
+                !hasSidePanel && "justify-center",
+              )}
+            >
+              {currentPlan && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-100/90 px-2.5 py-1 text-[11px] font-medium text-gray-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-gray-300">
+                  <Icon className="h-3 w-3 text-gray-500 dark:text-gray-400" />
+                  {currentPlan}
+                </span>
+              )}
+              {currentPlan && requiredPlan && (
+                <ArrowRight className="h-3.5 w-3.5 text-gray-300 dark:text-gray-600" />
+              )}
+              {requiredPlan && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                  <Sparkles className="h-3 w-3" />
+                  {requiredPlan}
+                </span>
+              )}
+            </div>
+          )}
+
+          <h2 className="text-[22px] font-semibold leading-[1.2] tracking-tight text-gray-900 sm:text-[25px] dark:text-white">
+            {title}
+          </h2>
+
+          {description && (
+            <p
+              className={cn(
+                "mt-2.5 text-[13px] leading-relaxed text-gray-500 sm:text-[13.5px] dark:text-gray-400",
+                hasSidePanel ? "max-w-lg" : "max-w-md",
+              )}
+            >
+              {description}
+            </p>
+          )}
+
+          {hasHighlights && (
+            <ul
+              className={cn(
+                "mt-6 grid grid-cols-1 gap-x-5 gap-y-2.5 sm:grid-cols-2",
+                !hasSidePanel && "text-left",
+              )}
+            >
+              {highlights.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-2.5 text-[12.5px] font-medium text-gray-700 dark:text-gray-200"
+                >
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <Check className="h-2.5 w-2.5 stroke-[2.75]" />
+                  </span>
+                  <span className="leading-snug">{item}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div
+            className={cn(
+              "mt-7 flex flex-wrap items-center gap-2.5",
+              !hasSidePanel && "justify-center",
+            )}
+          >
+            <Button
+              type="button"
+              onClick={handleUpgrade}
+              className="h-10 gap-2 rounded-lg bg-emerald-600 px-5 text-[13px] font-semibold text-white shadow-[0_1px_0_0_rgba(255,255,255,0.16)_inset,0_10px_24px_-10px_rgba(16,185,129,0.65)] transition-all hover:bg-emerald-500 active:scale-[0.98]"
+            >
+              <span>{ctaLabel}</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </Button>
+
+            {secondaryAction ?? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleUpgrade}
+                className="h-10 rounded-lg border-gray-200 bg-transparent px-4 text-[13px] font-medium text-gray-700 shadow-none hover:bg-gray-50 hover:text-gray-900 dark:border-white/[0.1] dark:text-gray-300 dark:hover:bg-white/[0.04] dark:hover:text-white"
+              >
+                Compare plans
+              </Button>
+            )}
+          </div>
+
+          {footnote && (
+            <p
+              className={cn(
+                "mt-4 flex items-center gap-1.5 text-[11.5px] text-gray-400 dark:text-gray-500",
+                !hasSidePanel && "justify-center",
+              )}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500/80" />
+              <span>{footnote}</span>
+            </p>
+          )}
+        </div>
+
+        {/* Right: Preview + Available plan tiers */}
+        {hasSidePanel && (
+          <div className="flex flex-col justify-center gap-3.5 border-t border-gray-200/80 bg-gray-50/75 p-6 sm:p-8 lg:col-span-5 lg:border-l lg:border-t-0 dark:border-white/[0.06] dark:bg-white/[0.015]">
+            {preview}
+
+            {hasTiers && (
+              <div className="space-y-2.5">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-gray-400 dark:text-gray-500">
+                  Included in
+                </div>
+
+                {tiers.map((tier, idx) => {
+                  const isHighlighted =
+                    tier.recommended ?? (idx === 0 && tiers.length > 1);
+                  return (
+                    <div
+                      key={tier.name}
+                      className={cn(
+                        "group rounded-xl border p-4 text-left transition-colors",
+                        isHighlighted
+                          ? "border-emerald-500/30 bg-white shadow-sm dark:border-emerald-500/25 dark:bg-[#191c20]"
+                          : "border-gray-200/80 bg-white/80 dark:border-white/[0.07] dark:bg-[#16171a]",
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={cn(
+                              "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
+                              isHighlighted
+                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                : "border-gray-200 bg-gray-100 text-gray-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-gray-400",
+                            )}
+                          >
+                            <Check className="h-3 w-3 stroke-[2.5]" />
+                          </span>
+                          <span className="text-[13px] font-semibold leading-none text-gray-900 dark:text-gray-100">
+                            {tier.name}
+                          </span>
+                        </div>
+                        {(tier.badge || isHighlighted) && (
+                          <span
+                            className={cn(
+                              "rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-none",
+                              isHighlighted
+                                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                : "border-gray-200 bg-gray-100 text-gray-600 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-gray-300",
+                            )}
+                          >
+                            {tier.badge || "Popular"}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-2 pl-7 text-[12px] leading-relaxed text-gray-500 dark:text-gray-400">
+                        {tier.description}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
   );
 });

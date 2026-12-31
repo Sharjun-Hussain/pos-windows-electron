@@ -208,7 +208,7 @@ export function DiningSalesReport() {
         
         {/* ─── MODULE HEADER ─── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6 shrink-0 bg-transparent">
-          <PageHeader title="Restaurant Dining Analytics" icon={Utensils} />
+          <PageHeader title="Restaurant Dining Analytics" icon={UtensilsCrossed} />
 
           <div className="flex items-center gap-2 relative z-20">
             {/* Filter Popover Date selection */}

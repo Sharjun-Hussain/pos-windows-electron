@@ -1,23 +1,44 @@
 import React, { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { SIGN_IN_ERRORS } from '@/lib/signInErrors';
+
+const isShownSignInError = (code) =>
+  ['REQUIRES_2FA', 'INVALID_2FA_CODE'].includes(code) ||
+  Object.hasOwn(SIGN_IN_ERRORS, code ?? '');
 
 export const useAuthStore = create(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       accessToken: null,
+      refreshToken: null,
       status: 'unauthenticated',
-      setSession: (user, accessToken) =>
+      setSession: (user, accessToken, refreshToken = null) =>
         set({
           user,
           accessToken,
+          refreshToken: refreshToken ?? get().refreshToken,
           status: user && accessToken ? 'authenticated' : 'unauthenticated',
         }),
+      updateUser: (patch) => {
+        const current = get().user;
+        if (!current || !patch) return null;
+        const next = { ...current };
+        if (patch.name !== undefined) next.name = patch.name;
+        // null means the photo was removed.
+        if (patch.image !== undefined) next.image = patch.image;
+        if (patch.profile_image !== undefined) next.profile_image = patch.profile_image;
+        if (patch.totp_enabled !== undefined) next.totp_enabled = patch.totp_enabled;
+        if (patch.user && typeof patch.user === 'object') Object.assign(next, patch.user);
+        set({ user: next });
+        return next;
+      },
       clearSession: () =>
         set({
           user: null,
           accessToken: null,
+          refreshToken: null,
           status: 'unauthenticated',
         }),
     }),
@@ -69,7 +90,11 @@ export function useSession() {
     return {
       data: { user: normalizedUser, accessToken },
       status: 'authenticated',
-      update: async () => ({ user: normalizedUser, accessToken }),
+      update: async (patch) => {
+        const updated = patch ? useAuthStore.getState().updateUser(patch) : user;
+        const finalUser = normalizeUser(updated || user);
+        return { user: finalUser, accessToken };
+      },
     };
   }, [user, accessToken, status]);
 }
@@ -83,12 +108,19 @@ export async function getSession() {
 export async function signIn(_provider, options = {}) {
   try {
     const { default: api } = await import('@/lib/axios');
-    const res = await api.post('/auth/login', {
-      email: options.email || options.username,
-      password: options.password,
+    const isChallenge = Boolean(options.challenge);
+    const endpoint = isChallenge ? '/auth/2fa/finish' : '/auth/login';
+    const body = {
+      ...(isChallenge
+        ? { challenge: options.challenge }
+        : {
+            email: options.email || options.username,
+            password: options.password,
+          }),
       isDesktop: true,
       ...(options.totp_code ? { totp_code: options.totp_code } : {}),
-    });
+    };
+    const res = await api.post(endpoint, body);
     const payload = res.data?.data || res.data;
     const token =
       payload?.auth_token ||
@@ -100,6 +132,7 @@ export async function signIn(_provider, options = {}) {
       res.data?.accessToken ||
       res.data?.access_token ||
       payload?.user?.token;
+    const refreshToken = payload?.refresh_token || res.data?.refresh_token || null;
     const rawUser = payload?.user || payload;
 
     if (!token) {
@@ -108,15 +141,47 @@ export async function signIn(_provider, options = {}) {
 
     const user = normalizeUser(rawUser);
 
-    useAuthStore.getState().setSession(user, token);
+    useAuthStore.getState().setSession(user, token, refreshToken);
     return { ok: true, error: null, status: 200, url: options.callbackUrl || '/' };
   } catch (err) {
-    const msg = err?.response?.data?.message || err.message || 'Invalid credentials';
-    return { ok: false, error: msg, status: err?.response?.status || 401 };
+    const parsed = err?.response?.data;
+    const reason = parsed?.errors?.code;
+    if (Object.hasOwn(SIGN_IN_ERRORS, reason ?? '')) {
+      return { ok: false, error: reason, status: err?.response?.status || 403 };
+    }
+    if (parsed?.errors?.requires2fa) {
+      const invalidTotp =
+        Boolean(options?.totp_code) ||
+        parsed?.errors?.invalid_totp ||
+        (typeof parsed?.message === 'string' && parsed.message.includes('Invalid'));
+      return {
+        ok: false,
+        error: invalidTotp ? 'INVALID_2FA_CODE' : 'REQUIRES_2FA',
+        status: err?.response?.status || 401,
+      };
+    }
+    const rawErr = parsed?.error;
+    if (isShownSignInError(rawErr)) {
+      return { ok: false, error: rawErr, status: err?.response?.status || 401 };
+    }
+    return { ok: false, error: 'CredentialsSignin', status: err?.response?.status || 401 };
   }
 }
 
 export async function signOut() {
+  const { accessToken, refreshToken } = useAuthStore.getState();
+  if (accessToken) {
+    try {
+      const { default: api } = await import('@/lib/axios');
+      await api.post(
+        '/auth/logout',
+        refreshToken ? { refresh_token: refreshToken } : {},
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+    } catch {
+      /* always finish local sign-out even if server is unreachable */
+    }
+  }
   useAuthStore.getState().clearSession();
   window.location.hash = '#/login';
 }

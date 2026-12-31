@@ -1,9 +1,11 @@
 import { useSession } from 'next-auth/react';
+import { useAppSettings } from '@/app/hooks/useAppSettings';
 import useSWR, { useSWRConfig } from 'swr';
 
 export function useShift() {
     const { data: session } = useSession();
     const { mutate } = useSWRConfig();
+    const { can } = useAppSettings();
 
     const fetcher = (url) => fetch(url, {
         headers: {
@@ -11,7 +13,7 @@ export function useShift() {
         }
     }).then(res => res.json());
 
-    const activeShiftUrl = session ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/shifts/active` : null;
+    const activeShiftUrl = session && can('shift_management') ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/shifts/active` : null;
 
     // 1. Get active shift
     const useActiveShift = () => {

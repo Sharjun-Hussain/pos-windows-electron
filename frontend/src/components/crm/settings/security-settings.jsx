@@ -1,13 +1,39 @@
 "use client";
 
-import { Fingerprint, KeyRound, Monitor, X } from "lucide-react";
+import {
+  Clock,
+  Fingerprint,
+  Globe,
+  History,
+  KeyRound,
+  Monitor,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { SuiteLink } from "@/components/navigation/SuiteLink";
 import { cn } from "@/lib/utils";
-import { Block, Btn, Chip, Modal, Row, TextField, Toggle } from "./ui";
+import {
+  Block,
+  Btn,
+  Chip,
+  EmptyState,
+  Field,
+  LoadingBlock,
+  Modal,
+  Pill,
+  Row,
+  SavingPill,
+  TextField,
+  Toggle,
+} from "./ui";
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+const INPUT_CLS =
+  "h-8 rounded-lg bg-white dark:bg-[#0f0f11] border border-slate-200 dark:border-[#2e3035] px-3 text-[12px] font-medium text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus:border-[#248259] focus:ring-2 focus:ring-[#248259]/15 transition-colors";
 
 const relTime = (iso) => {
   const d = new Date(iso);
@@ -32,7 +58,7 @@ const strengthOf = (pw) => {
   if (/[a-z]/.test(s) && /[A-Z]/.test(s)) score += 1;
   if (score <= 1) return { label: "Weak", color: "#ef4444", width: "25%" };
   if (score <= 3) return { label: "Fair", color: "#f59e0b", width: "60%" };
-  return { label: "Strong", color: "#10b981", width: "100%" };
+  return { label: "Strong", color: "#248259", width: "100%" };
 };
 
 export default function SecuritySettings() {
@@ -59,8 +85,6 @@ export default function SecuritySettings() {
 
   const [loading, setLoading] = useState(true);
   const [twoFA, setTwoFA] = useState(false);
-  const [setup, setSetup] = useState(null);
-  const [enableCode, setEnableCode] = useState("");
   const [disablePw, setDisablePw] = useState("");
   const [disableCode, setDisableCode] = useState("");
   const [busy2fa, setBusy2fa] = useState(false);
@@ -140,48 +164,6 @@ export default function SecuritySettings() {
       return null;
     } finally {
       setSaving(false);
-    }
-  };
-
-  const startSetup = async () => {
-    setBusy2fa(true);
-    try {
-      const res = await fetch(`${API}/auth/2fa/setup`, {
-        method: "POST",
-        headers: api,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.status !== "success")
-        throw new Error(data.message || "Setup failed");
-      setSetup(data.data);
-      setEnableCode("");
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setBusy2fa(false);
-    }
-  };
-
-  const confirmEnable = async () => {
-    if (enableCode.replace(/\D/g, "").length !== 6)
-      return toast.error("Enter the 6-digit code from your app");
-    setBusy2fa(true);
-    try {
-      const res = await fetch(`${API}/auth/2fa/enable`, {
-        method: "POST",
-        headers: api,
-        body: JSON.stringify({ code: enableCode }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.status !== "success")
-        throw new Error(data.message || "Verification failed");
-      setTwoFA(true);
-      setSetup(null);
-      toast.success("Two-factor authentication enabled");
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setBusy2fa(false);
     }
   };
 
@@ -276,35 +258,52 @@ export default function SecuritySettings() {
     }
   };
 
+  const addTrustedIp = () => {
+    const val = ipInput.trim();
+    if (!val || (sso.trustedIps || []).includes(val)) return;
+    saveConfig(
+      {
+        securitySso: {
+          trustedIps: [...(sso.trustedIps || []), val],
+        },
+      },
+      "Trusted network added",
+    );
+    setIpInput("");
+  };
+
   const meter = strengthOf(pwForm.next);
 
   if (loading) {
-    return (
-      <div className="px-4 py-10 text-center text-[13px] text-slate-400">
-        Loading security settings…
-      </div>
-    );
+    return <LoadingBlock label="Loading security settings…" />;
   }
 
   return (
-    <div>
+    <div className="animate-in fade-in duration-300 pb-4">
       <Block
+        icon={Fingerprint}
         title="Two-factor authentication"
         desc="Time-based codes from Google Authenticator or any compatible app. Enforced at every sign-in once enabled."
         action={
-          twoFA ? null : (
-            <Btn variant="outline" onClick={startSetup} disabled={busy2fa}>
-              <Fingerprint className="w-3.5 h-3.5" />
-              {busy2fa ? "Preparing…" : "Enable 2FA"}
-            </Btn>
+          twoFA ? (
+            <Pill tone="emerald" className="gap-1">
+              <ShieldCheck className="w-3 h-3" /> Enabled
+            </Pill>
+          ) : (
+            <SuiteLink href="/profile?tab=security" suite="erp">
+              <Btn variant="outline" size="sm">
+                <Fingerprint className="w-3.5 h-3.5" strokeWidth={1.75} />
+                Turn on in my profile
+              </Btn>
+            </SuiteLink>
           )
         }
       >
-        <div className="px-4 py-4 flex items-center gap-2 text-[12px] text-slate-500 dark:text-slate-400">
+        <div className="px-4 py-3.5 flex items-center gap-2.5 text-[12px] text-slate-500 dark:text-slate-400">
           <span
             className={cn(
-              "w-2.5 h-2.5 rounded-full",
-              twoFA ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600",
+              "w-2 h-2 rounded-full shrink-0",
+              twoFA ? "bg-[#248259]" : "bg-slate-300 dark:bg-[#3b3f47]",
             )}
           />
           {twoFA
@@ -312,54 +311,9 @@ export default function SecuritySettings() {
             : "2FA is currently off."}
         </div>
 
-        {!twoFA && setup && (
-          <div className="mx-4 mb-4 rounded-xl border border-emerald-200 dark:border-emerald-500/25 bg-emerald-50/60 dark:bg-emerald-500/5 p-4 space-y-3">
-            <p className="text-[12.5px] font-bold text-slate-800 dark:text-slate-100">
-              1. Enter this key in your authenticator app
-            </p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-[#0f0f11] border border-slate-200 dark:border-slate-700 text-[13px] font-mono font-bold tracking-widest text-slate-800 dark:text-slate-100 break-all">
-                {setup.secret}
-              </code>
-              <Btn
-                variant="outline"
-                className="!px-2.5 !py-1.5"
-                onClick={() => {
-                  navigator.clipboard?.writeText(setup.secret);
-                  toast.success("Secret copied");
-                }}
-              >
-                Copy
-              </Btn>
-            </div>
-            <p className="text-[12.5px] font-bold text-slate-800 dark:text-slate-100">
-              2. Enter the current 6-digit code to finish
-            </p>
-            <div className="flex items-center gap-2">
-              <input
-                aria-label="Authenticator code"
-                value={enableCode}
-                onChange={(e) =>
-                  setEnableCode(e.target.value.replace(/\D/g, "").slice(0, 6))
-                }
-                placeholder="123456"
-                inputMode="numeric"
-                maxLength={6}
-                className="w-40 px-3 py-2 rounded-lg bg-white dark:bg-[#0f0f11] border border-slate-200 dark:border-slate-700 text-[14px] font-mono font-bold tracking-[0.3em] text-center outline-none focus:border-emerald-500"
-              />
-              <Btn onClick={confirmEnable} disabled={busy2fa}>
-                Verify & enable
-              </Btn>
-              <Btn variant="ghost" onClick={() => setSetup(null)}>
-                Cancel
-              </Btn>
-            </div>
-          </div>
-        )}
-
         {twoFA && (
-          <div className="mx-4 mb-4 rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-2.5">
-            <p className="text-[12px] font-bold text-slate-700 dark:text-slate-300">
+          <div className="mx-4 mb-4 rounded-lg border border-slate-200 dark:border-[#23252a] bg-slate-50 dark:bg-[#101114] p-4 space-y-2.5">
+            <p className="text-[12px] font-semibold text-slate-800 dark:text-slate-100">
               Turn off 2FA — confirm with your password or a current code
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -369,7 +323,7 @@ export default function SecuritySettings() {
                 value={disablePw}
                 onChange={(e) => setDisablePw(e.target.value)}
                 placeholder="Current password"
-                className="flex-1 min-w-[160px] px-3 py-2 rounded-lg bg-white dark:bg-[#0f0f11] border border-slate-200 dark:border-slate-700 text-[12.5px] outline-none focus:border-emerald-500"
+                className={cn(INPUT_CLS, "flex-1 min-w-[160px]")}
               />
               <input
                 aria-label="Current authenticator code"
@@ -380,7 +334,7 @@ export default function SecuritySettings() {
                 placeholder="or 6-digit code"
                 inputMode="numeric"
                 maxLength={6}
-                className="w-36 px-3 py-2 rounded-lg bg-white dark:bg-[#0f0f11] border border-slate-200 dark:border-slate-700 text-[12.5px] font-mono text-center outline-none focus:border-emerald-500"
+                className={cn(INPUT_CLS, "w-36 font-mono text-center")}
               />
               <Btn variant="danger" onClick={disable2fa} disabled={busy2fa}>
                 Disable 2FA
@@ -391,6 +345,7 @@ export default function SecuritySettings() {
       </Block>
 
       <Block
+        icon={KeyRound}
         title="Passwords"
         desc="Organization password policy and self-service change."
       >
@@ -398,25 +353,23 @@ export default function SecuritySettings() {
           title="Password policy"
           desc={`Minimum ${policy.minLength || 8} characters${policy.requireNumber ? ", a number" : ""}${policy.requireSymbol ? ", a symbol" : ""}. Enforced for everyone.`}
         >
-          <div className="flex items-center gap-2">
-            <select
-              aria-label="Minimum length"
-              value={policy.minLength || 8}
-              onChange={(e) =>
-                saveConfig(
-                  { securityPolicies: { minLength: Number(e.target.value) } },
-                  "Policy updated",
-                )
-              }
-              className="bg-white dark:bg-[#0f0f11] border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[12px] outline-none focus:border-emerald-500"
-            >
-              {[6, 8, 10, 12, 14].map((n) => (
-                <option key={n} value={n}>
-                  Min {n}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            aria-label="Minimum length"
+            value={policy.minLength || 8}
+            onChange={(e) =>
+              saveConfig(
+                { securityPolicies: { minLength: Number(e.target.value) } },
+                "Policy updated",
+              )
+            }
+            className="h-8 bg-white dark:bg-[#0f0f11] border border-slate-200 dark:border-[#2e3035] rounded-lg px-2.5 text-[12px] font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-[#248259] focus:ring-2 focus:ring-[#248259]/15"
+          >
+            {[6, 8, 10, 12, 14].map((n) => (
+              <option key={n} value={n}>
+                Min {n}
+              </option>
+            ))}
+          </select>
         </Row>
         <Row title="Require number" desc="Passwords must contain 0-9.">
           <Toggle
@@ -430,7 +383,7 @@ export default function SecuritySettings() {
             ariaLabel="Require number"
           />
         </Row>
-        <Row title="Require symbol" desc="Passwords must contain !@#$…." last>
+        <Row title="Require symbol" desc="Passwords must contain !@#$….">
           <Toggle
             on={!!policy.requireSymbol}
             onChange={(v) =>
@@ -449,18 +402,19 @@ export default function SecuritySettings() {
         >
           <Btn
             variant="outline"
-            className="!px-3 !py-1.5"
+            size="sm"
             onClick={() => {
               setPwForm({ current: "", next: "", confirm: "" });
               setPwModal(true);
             }}
           >
-            <KeyRound className="w-3.5 h-3.5" /> Change
+            <KeyRound className="w-3.5 h-3.5" strokeWidth={1.75} /> Change
           </Btn>
         </Row>
       </Block>
 
       <Block
+        icon={Clock}
         title="Session"
         desc="How long a sign-in lasts (workspace-managed)."
       >
@@ -468,22 +422,23 @@ export default function SecuritySettings() {
           title="Access token lifetime"
           desc="API calls re-authenticate after this long."
         >
-          <span className="text-[12.5px] font-bold text-slate-700 dark:text-slate-300">
+          <Pill tone="slate" className="normal-case">
             {lifetimes.accessTokenLifetime || "—"}
-          </span>
+          </Pill>
         </Row>
         <Row
           title="Refresh token lifetime"
           desc="Remembered devices stay signed in this long."
           last
         >
-          <span className="text-[12.5px] font-bold text-slate-700 dark:text-slate-300">
+          <Pill tone="slate" className="normal-case">
             {lifetimes.refreshTokenLifetime || "—"}
-          </span>
+          </Pill>
         </Row>
       </Block>
 
       <Block
+        icon={Globe}
         title="Single sign-on (SSO)"
         desc="Google Workspace sign-in. Password logins can be blocked per organization."
       >
@@ -505,116 +460,91 @@ export default function SecuritySettings() {
           />
         </Row>
         <Row title="Identity provider" desc="The wired enterprise provider.">
-          <span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">
-            Google Workspace
-          </span>
+          <Pill tone="slate">Google Workspace</Pill>
         </Row>
-        <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800/60">
-          <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">
+        <div className="px-4 py-3.5 border-t border-slate-100 dark:border-[#1f2127]">
+          <p className="text-[12.5px] font-medium text-slate-800 dark:text-slate-200">
             Trusted networks
           </p>
-          <p className="text-[11.5px] text-slate-400 mb-2">
+          <p className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-0.5 mb-2.5">
             When set, password sign-ins outside these IPs/CIDR ranges are
             rejected. Empty = allow all.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {(sso.trustedIps || []).map((ip) => (
-              <span
+              <Chip
                 key={ip}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-              >
-                {ip}
-                <button
-                  type="button"
-                  aria-label={`Remove ${ip}`}
-                  className="text-slate-400 hover:text-rose-500"
-                  onClick={() =>
-                    saveConfig(
-                      {
-                        securitySso: {
-                          trustedIps: (sso.trustedIps || []).filter(
-                            (x) => x !== ip,
-                          ),
-                        },
+                label={ip}
+                onRemove={() =>
+                  saveConfig(
+                    {
+                      securitySso: {
+                        trustedIps: (sso.trustedIps || []).filter(
+                          (x) => x !== ip,
+                        ),
                       },
-                      "Trusted network removed",
-                    )
-                  }
-                >
-                  ×
-                </button>
-              </span>
+                    },
+                    "Trusted network removed",
+                  )
+                }
+              />
             ))}
             <input
               aria-label="Add trusted IP or CIDR"
               value={ipInput}
               onChange={(e) => setIpInput(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  const val = ipInput.trim();
-                  if (val && !(sso.trustedIps || []).includes(val)) {
-                    saveConfig(
-                      {
-                        securitySso: {
-                          trustedIps: [...(sso.trustedIps || []), val],
-                        },
-                      },
-                      "Trusted network added",
-                    );
-                    setIpInput("");
-                  }
-                }
+                if (e.key === "Enter") addTrustedIp();
               }}
               placeholder="112.134.0.0/16"
-              className="w-40 bg-white dark:bg-[#0f0f11] border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[12px] outline-none focus:border-emerald-500"
+              className={cn(INPUT_CLS, "w-44")}
             />
           </div>
         </div>
       </Block>
 
       <Block
+        icon={Monitor}
         title="Active sessions"
         desc="Devices holding a valid sign-in. Revoking ends that session."
         action={
           tokens.length > 1 && tokens.some((t) => !t.is_current) ? (
-            <Btn
-              variant="danger"
-              className="!px-3 !py-1.5"
-              onClick={revokeOthers}
-            >
+            <Btn variant="danger-outline" size="sm" onClick={revokeOthers}>
               Sign out others
             </Btn>
           ) : null
         }
       >
-        <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
+        <div className="divide-y divide-slate-100 dark:divide-[#1f2127]">
           {tokens.length === 0 && (
-            <p className="px-4 py-6 text-[12px] text-slate-400 text-center">
-              No active sessions found.
-            </p>
+            <EmptyState
+              icon={Monitor}
+              title="No active sessions"
+              desc="Active sign-ins will appear here once a device is connected."
+            />
           )}
           {tokens.map((t) => (
-            <div key={t.id} className="px-4 py-3.5 flex items-center gap-3">
+            <div key={t.id} className="px-4 py-3 flex items-center gap-3">
               <span
                 className={cn(
-                  "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
+                  "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
                   t.is_current
-                    ? "bg-emerald-100 dark:bg-emerald-500/10 text-emerald-600"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-400",
+                    ? "bg-[#248259]/10 dark:bg-emerald-500/15 text-[#248259] dark:text-emerald-400"
+                    : "bg-slate-100 dark:bg-[#1f2127] text-slate-400 dark:text-slate-500",
                 )}
               >
-                <Monitor className="w-4 h-4" />
+                <Monitor className="w-3.5 h-3.5" strokeWidth={1.75} />
               </span>
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                  {t.device || "Session"}
+                <p className="text-[12.5px] font-medium text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                  <span className="truncate">{t.device || "Session"}</span>
                   {t.is_current && (
-                    <span className="text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-500/10 text-emerald-600">
+                    <Pill tone="emerald" className="shrink-0">
                       This device
-                    </span>
+                    </Pill>
                   )}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
                   {t.ip || "Unknown IP"} · Signed in{" "}
                   {relTime(t.signed_in_at || t.created_at)} · last active{" "}
                   {relTime(t.last_used_at || t.created_at)} · valid until{" "}
@@ -633,53 +563,64 @@ export default function SecuritySettings() {
                   type="button"
                   onClick={() => revokeOne(t.id)}
                   aria-label="Sign out session"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 shrink-0"
+                  className="p-1.5 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 shrink-0 transition-colors cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
           ))}
         </div>
         {sessions.length > 0 && (
-          <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800/60">
-            <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Recent sign-in history
+          <div className="px-4 py-3 border-t border-slate-100 dark:border-[#1f2127]">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 flex items-center gap-1.5">
+              <History className="w-3 h-3" strokeWidth={1.75} /> Recent sign-in
+              history
             </p>
             <div className="space-y-1">
               {sessions.slice(0, 5).map((s) => (
-                <p key={s.id} className="text-[11px] text-slate-400">
-                  {s.device} · {s.ip || "Unknown IP"} · {relTime(s.at)}
+                <p
+                  key={s.id}
+                  className="text-[11px] text-slate-400 dark:text-slate-500"
+                >
+                  <span className="text-slate-600 dark:text-slate-300 font-medium">
+                    {s.device}
+                  </span>{" "}
+                  · {s.ip || "Unknown IP"} · {relTime(s.at)}
                 </p>
               ))}
             </div>
           </div>
         )}
         {activeTokens > 0 && (
-          <p className="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800/60 text-[11.5px] text-slate-400">
+          <p className="px-4 py-2.5 border-t border-slate-100 dark:border-[#1f2127] text-[11.5px] text-slate-400 dark:text-slate-500">
             {activeTokens} remembered{" "}
             {activeTokens === 1 ? "device" : "devices"} (refresh tokens).
           </p>
         )}
       </Block>
 
-      <Block title="Security posture" desc="Live summary.">
+      <Block
+        icon={ShieldCheck}
+        title="Security posture"
+        desc="Live summary of your workspace protection."
+      >
         <div className="px-4 py-4 flex flex-wrap gap-2">
           <Chip
             label={twoFA ? "2FA: On" : "2FA: Off"}
-            color={twoFA ? "#10b981" : "#f59e0b"}
+            tone={twoFA ? "emerald" : "amber"}
           />
           <Chip
             label={sso.required ? "SSO: Enforced" : "SSO: Off"}
-            color={sso.required ? "#10b981" : "#f59e0b"}
+            tone={sso.required ? "emerald" : "amber"}
           />
           <Chip
             label={`${sessions.length} recent sign-in${sessions.length === 1 ? "" : "s"}`}
-            color="#0ea5e9"
+            tone="blue"
           />
           <Chip
             label={`Min length: ${policy.minLength || 8}`}
-            color="#8b5cf6"
+            tone="violet"
           />
         </div>
       </Block>
@@ -700,36 +641,28 @@ export default function SecuritySettings() {
           </>
         }
       >
-        <div className="flex flex-col gap-3">
-          <label
-            htmlFor="pw-current"
-            className="text-[12px] font-bold text-slate-700 dark:text-slate-300"
-          >
-            Current password
-          </label>
-          <TextField
-            id="pw-current"
-            type="password"
-            value={pwForm.current}
-            onChange={(v) => setPwForm((f) => ({ ...f, current: v }))}
-            placeholder="••••••••"
-          />
-          <label
-            htmlFor="pw-next"
-            className="text-[12px] font-bold text-slate-700 dark:text-slate-300"
-          >
-            New password
-          </label>
-          <TextField
-            id="pw-next"
-            type="password"
-            value={pwForm.next}
-            onChange={(v) => setPwForm((f) => ({ ...f, next: v }))}
-            placeholder="At least 8 characters"
-          />
+        <div className="flex flex-col gap-3.5">
+          <Field label="Current password" htmlFor="pw-current">
+            <TextField
+              id="pw-current"
+              type="password"
+              value={pwForm.current}
+              onChange={(v) => setPwForm((f) => ({ ...f, current: v }))}
+              placeholder="••••••••"
+            />
+          </Field>
+          <Field label="New password" htmlFor="pw-next">
+            <TextField
+              id="pw-next"
+              type="password"
+              value={pwForm.next}
+              onChange={(v) => setPwForm((f) => ({ ...f, next: v }))}
+              placeholder="At least 8 characters"
+            />
+          </Field>
           {pwForm.next && (
-            <div className="flex items-center gap-2">
-              <span className="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div className="flex items-center gap-2 -mt-1">
+              <span className="flex-1 h-1.5 rounded-full bg-slate-100 dark:bg-[#1f2127] overflow-hidden">
                 <span
                   className="block h-full rounded-full transition-all"
                   style={{
@@ -739,34 +672,26 @@ export default function SecuritySettings() {
                 />
               </span>
               <span
-                className="text-[11px] font-bold"
+                className="text-[11px] font-semibold"
                 style={{ color: meter.color }}
               >
                 {meter.label}
               </span>
             </div>
           )}
-          <label
-            htmlFor="pw-confirm"
-            className="text-[12px] font-bold text-slate-700 dark:text-slate-300"
-          >
-            Confirm new password
-          </label>
-          <TextField
-            id="pw-confirm"
-            type="password"
-            value={pwForm.confirm}
-            onChange={(v) => setPwForm((f) => ({ ...f, confirm: v }))}
-            placeholder="Repeat new password"
-          />
+          <Field label="Confirm new password" htmlFor="pw-confirm">
+            <TextField
+              id="pw-confirm"
+              type="password"
+              value={pwForm.confirm}
+              onChange={(v) => setPwForm((f) => ({ ...f, confirm: v }))}
+              placeholder="Repeat new password"
+            />
+          </Field>
         </div>
       </Modal>
 
-      {saving && (
-        <div className="fixed bottom-6 right-6 z-50 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[12px] font-bold shadow-lg">
-          Saving…
-        </div>
-      )}
+      <SavingPill show={saving} label="Saving…" />
     </div>
   );
 }

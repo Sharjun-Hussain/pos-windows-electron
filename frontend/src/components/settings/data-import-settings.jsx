@@ -1,15 +1,14 @@
-﻿"use client";
+"use client";
 
 import {
   AlertTriangle,
-  ArrowUpCircle,
   CheckCircle2,
-  Database,
+  FileCode2,
   HardDriveDownload,
   HardDriveUpload,
-  Lock,
   RefreshCw,
   RotateCcw,
+  ShieldAlert,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -19,79 +18,69 @@ import { toast } from "sonner";
 import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  cardDescCls,
-  cardTitleCls,
-  hintCls,
-  iconTileCls,
-  SectionHeader,
-  SettingsCard,
-  sectionHeadingCls,
-} from "./settings-primitives";
+import { FeatureLockedCard, SettingsCard } from "./settings-primitives";
 
-export function DataImportSettings() {
+export function DataImportSettings({ platform = false }) {
   const { business, isLoading: isSettingsLoading } = useAppSettings();
-  const isEssential = business?.subscription_tier === "Essential";
+  const isEssential = !platform && business?.subscription_tier === "Essential";
   const { data: session } = useSession();
 
   const [sqlFile, setSqlFile] = useState(null);
+  const [dragging, setDragging] = useState(false);
   const [restoreStage, setRestoreStage] = useState("idle"); // idle | confirm | restoring | success | error
   const [restoreError, setRestoreError] = useState("");
   const [isExporting, setIsExporting] = useState(false);
   const sqlFileRef = useRef(null);
 
-  if (isSettingsLoading)
+  if (isSettingsLoading) {
     return (
-      <div className="flex items-center justify-center p-12 gap-3">
-        <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Loading...</p>
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+        <div className="h-[300px] animate-skeleton-shimmer rounded-xl border border-border/50 bg-muted/60" />
+        <div className="h-[300px] animate-skeleton-shimmer rounded-xl border border-border/50 bg-muted/60" />
       </div>
     );
+  }
 
   if (isEssential) {
     return (
-      <SettingsCard
-        className="border-amber-200 dark:border-amber-500/20 bg-amber-50/20 dark:bg-amber-500/5"
-        bodyClassName="p-0"
-      >
-        <div className="h-1 bg-amber-500 w-full" />
-        <div className="p-12 flex flex-col items-center text-center space-y-4">
-          <div className="p-4 bg-amber-100 dark:bg-amber-500/10 rounded-full">
-            <Lock className="w-8 h-8 text-amber-600 dark:text-amber-400" />
-          </div>
-          <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">
-            Feature not available
-          </h2>
-          <p className={cn(hintCls, "max-w-md")}>
-            Database backup and restore is available on the{" "}
-            <span className="font-semibold text-amber-700 dark:text-amber-400">
-              Professional
-            </span>{" "}
-            plan and above.
-          </p>
-          <Button
-            className="h-9 px-4 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[13px] gap-2 transition-all active:scale-95"
-            onClick={() =>
-              (window.location.href = "/settings?tab=subscription")
-            }
-          >
-            <ArrowUpCircle className="w-4 h-4" /> Upgrade Plan
-          </Button>
-        </div>
-      </SettingsCard>
+      <div className="py-6 sm:py-10">
+        <FeatureLockedCard
+          title="Database backup & restore"
+          description="Export full SQL dumps and safely restore your database with staged verification on the Professional plan and above."
+          currentPlan="Essential Plan"
+          requiredPlan="Professional & Enterprise"
+          highlights={[
+            "Full SQL archive export",
+            "Staged restore confirmation",
+            "Integrity verification",
+            "Zero-downtime snapshots",
+          ]}
+          tiers={[
+            {
+              name: "Professional",
+              description:
+                "On-demand SQL export and guided database restoration.",
+            },
+            {
+              name: "Enterprise",
+              badge: "Managed",
+              description:
+                "Point-in-time recovery with automated off-site storage.",
+            },
+          ]}
+        />
+      </div>
     );
   }
 
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      toast.loading("Preparing backup...");
+      toast.loading("Preparing backup…");
       const token = session?.user?.accessToken || session?.accessToken;
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/maintenance/db/export`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
+        { headers: { Authorization: `Bearer ${token}` } },
       );
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
@@ -151,7 +140,7 @@ export function DataImportSettings() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "Restore failed");
       setRestoreStage("success");
-      toast.success("Database restored! Backend is restarting...");
+      toast.success("Database restored! Backend is restarting…");
       setTimeout(() => window.location.reload(), 10000);
     } catch (err) {
       setRestoreError(
@@ -162,261 +151,243 @@ export function DataImportSettings() {
   };
 
   return (
-    <div className="w-full space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <SettingsCard bodyClassName="p-4 sm:p-5 sm:p-8">
-        <SectionHeader
-          icon={Database}
-          title="Database Management"
-          description="Create backups or restore your entire system from a previous snapshot point."
-        />
+    <div className="space-y-3.5 animate-in fade-in duration-300">
+      {/* Safety Strip */}
+      <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-[12px] text-amber-800 dark:text-amber-300">
+        <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+        <p>
+          <strong>Full database scope:</strong> Snapshots include data from{" "}
+          <strong>every customer organization</strong>. Store exported{" "}
+          <code className="rounded bg-amber-500/15 px-1 font-mono text-[11px]">
+            .sql
+          </code>{" "}
+          files privately and always take a fresh backup before restoring.
+        </p>
+      </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:p-5 items-start mt-6">
-          {/* BACKUP CARD */}
-          <SettingsCard
-            className="flex flex-col h-full bg-gray-50/50 dark:bg-[#141518]/60 transition-all hover:border-emerald-500/30"
-            headerClassName="items-center"
-            icon={HardDriveDownload}
-            tint="emerald"
-            title="Download Backup"
-            description="Save a copy of your entire database"
-            bodyClassName="p-4 sm:p-5 space-y-4 flex-1 flex flex-col"
+      {/* Side-by-Side Action Cards */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+        {/* EXPORT CARD */}
+        <SettingsCard
+          icon={HardDriveDownload}
+          tint="emerald"
+          title="Download Backup"
+          description="Export a complete MySQL snapshot (.sql)"
+          className="flex flex-col rounded-xl border-border/80"
+          bodyClassName="flex flex-1 flex-col gap-4 p-4"
+        >
+          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-[12px] leading-relaxed text-emerald-800 dark:text-emerald-300">
+            Generates a downloadable <strong>.sql</strong> dump containing all
+            tables, schemas, and tenant records in the live database.
+          </div>
+
+          <dl className="divide-y divide-border/50 rounded-lg border border-border/70 bg-muted/20 px-3.5 text-[12px]">
+            {[
+              ["File format", "MySQL Snapshot (.sql)"],
+              ["Data scope", "All tenants (full database)"],
+              [
+                "Filename",
+                `backup_${new Date().toISOString().split("T")[0]}.sql`,
+              ],
+            ].map(([label, val]) => (
+              <div
+                key={label}
+                className="flex items-center justify-between gap-3 py-2.5"
+              >
+                <dt className="font-medium text-muted-foreground">{label}</dt>
+                <dd className="truncate font-mono text-[11.5px] font-semibold text-foreground">
+                  {val}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <Button
+            onClick={handleExport}
+            disabled={isExporting}
+            className="mt-auto h-9.5 w-full gap-2 rounded-lg bg-emerald-600 text-[13px] font-semibold text-white hover:bg-emerald-700"
           >
-            <div className="bg-emerald-50 dark:bg-emerald-500/5 border border-emerald-500/20 rounded-lg p-4">
-              <p className="text-[12.5px] font-medium text-emerald-900/80 dark:text-emerald-300/80 leading-relaxed">
-                Generates a complete <strong>.sql</strong> snapshot containing
-                your entire business data history.
-              </p>
-            </div>
+            {isExporting ? (
+              <>
+                <RefreshCw className="size-4 animate-spin" />
+                Preparing snapshot…
+              </>
+            ) : (
+              <>
+                <HardDriveDownload className="size-4" />
+                Generate &amp; Download Backup
+              </>
+            )}
+          </Button>
+        </SettingsCard>
 
-            <div className="space-y-4 flex-1">
-              <div
+        {/* RESTORE CARD */}
+        <SettingsCard
+          icon={HardDriveUpload}
+          tint="amber"
+          title="Restore Database"
+          description="Upload a .sql snapshot to rebuild live data"
+          className="flex flex-col rounded-xl border-border/80"
+          bodyClassName="flex flex-1 flex-col gap-3.5 p-4"
+        >
+          {restoreStage === "idle" && (
+            <>
+              <div className="rounded-lg border border-orange-500/20 bg-orange-500/10 p-3 text-[12px] leading-relaxed text-orange-800 dark:text-orange-300">
+                Upload a previously exported <strong>.sql</strong> backup file.
+                Restoring replaces current tables and triggers an automatic
+                backend restart.
+              </div>
+
+              <button
+                type="button"
+                onClick={() => sqlFileRef.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragging(false);
+                  handleFileSelect(e.dataTransfer.files[0]);
+                }}
                 className={cn(
-                  sectionHeadingCls,
-                  "flex items-center justify-between border-b border-gray-100 dark:border-white/[0.06] pb-2",
+                  "group flex min-h-[152px] flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-all",
+                  dragging
+                    ? "border-amber-500 bg-amber-500/10"
+                    : "border-border bg-muted/20 hover:border-amber-500/50 hover:bg-muted/45",
                 )}
               >
-                <span>File Format</span>
-                <span className="text-gray-900 dark:text-gray-100 normal-case tracking-normal">
-                  MySQL Snapshot (.sql)
+                <input
+                  ref={sqlFileRef}
+                  type="file"
+                  accept=".sql"
+                  className="hidden"
+                  onChange={(e) => handleFileSelect(e.target.files[0])}
+                />
+                <span className="mb-2.5 flex size-10 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground transition-colors group-hover:border-amber-500/30 group-hover:text-amber-600 dark:group-hover:text-amber-400">
+                  <HardDriveUpload className="size-5" />
                 </span>
-              </div>
-              <div
-                className={cn(
-                  sectionHeadingCls,
-                  "flex items-center justify-between border-b border-gray-100 dark:border-white/[0.06] pb-2",
-                )}
-              >
-                <span>Data Scope</span>
-                <span className="text-gray-900 dark:text-gray-100 normal-case tracking-normal">
-                  Full Database
-                </span>
-              </div>
-            </div>
-
-            <Button
-              onClick={handleExport}
-              disabled={isExporting}
-              className="shrink-0 w-full h-9 px-4 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[13px] gap-2 transition-all active:scale-95 mt-auto"
-            >
-              {isExporting ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin mr-2" /> Preparing
-                  Snapshot...
-                </>
-              ) : (
-                <>
-                  <HardDriveDownload className="w-4 h-4 mr-2" /> Generate Backup
-                  File
-                </>
-              )}
-            </Button>
-          </SettingsCard>
-
-          {/* RESTORE CARD */}
-          <SettingsCard
-            className="flex flex-col h-full bg-gray-50/50 dark:bg-[#141518]/30 shadow-sm transition-all hover:border-emerald-500/30"
-            bodyClassName="p-0"
-          >
-            <div className="px-6 py-5 border-b border-gray-100 dark:border-white/[0.06] flex items-center gap-3.5">
-              <div
-                className={cn(
-                  iconTileCls,
-                  "bg-orange-500/10 text-orange-600 dark:text-orange-400",
-                )}
-              >
-                <HardDriveUpload className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className={cardTitleCls}>Restore System</h4>
-                <p className={cardDescCls}>
-                  Upload a backup to restore your data
+                <p className="text-[13px] font-semibold text-foreground">
+                  Click to choose or drag &amp; drop
                 </p>
-              </div>
-            </div>
+                <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+                  Accepts MySQL backup files (`.sql`)
+                </p>
+              </button>
+            </>
+          )}
 
-            <div className="p-4 sm:p-5 flex-1 flex flex-col">
-              {/* IDLE */}
-              {restoreStage === "idle" && (
-                <div className="space-y-4 flex-1 flex flex-col">
-                  <div className="bg-orange-50 dark:bg-orange-500/5 border border-orange-500/20 rounded-lg p-4">
-                    <p className="text-[12.5px] font-medium text-orange-900/80 dark:text-orange-300/80 leading-relaxed">
-                      Upload a previously downloaded <strong>.sql</strong> file.
-                      This will rebuild the system to that exact point in time.
-                    </p>
-                  </div>
-
-                  <div
-                    className="flex-1 relative border-2 border-dashed border-gray-300 dark:border-white/[0.15] rounded-lg p-8 text-center cursor-pointer hover:bg-gray-100 dark:hover:bg-[#1a1b1e] transition-all group flex flex-col items-center justify-center min-h-[140px]"
-                    onClick={() => sqlFileRef.current?.click()}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      handleFileSelect(e.dataTransfer.files[0]);
-                    }}
-                  >
-                    <input
-                      ref={sqlFileRef}
-                      type="file"
-                      accept=".sql"
-                      className="hidden"
-                      onChange={(e) => handleFileSelect(e.target.files[0])}
-                    />
-                    <div className="w-12 h-12 rounded-full bg-gray-200 dark:bg-gray-800 flex items-center justify-center mb-3 group-hover:bg-orange-500/10 transition-colors">
-                      <HardDriveUpload className="w-6 h-6 text-gray-500 dark:text-gray-400 group-hover:text-orange-600 transition-colors" />
-                    </div>
-                    <p className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">
-                      Click or Drag &amp; Drop
-                    </p>
-                    <p className={cn(hintCls, "mt-1")}>
-                      Select your .sql backup file
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* CONFIRM */}
-              {restoreStage === "confirm" && (
-                <div className="space-y-4 animate-in fade-in duration-200 flex-1 flex flex-col">
-                  <div className="flex items-center gap-3 p-4 bg-white dark:bg-[#1a1b1e] rounded-lg border border-gray-200/80 dark:border-white/[0.07]">
-                    <Database className="w-6 h-6 text-gray-400 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 truncate">
-                        {sqlFile?.name}
-                      </p>
-                      <p className={hintCls}>
-                        {sqlFile
-                          ? `${(sqlFile.size / 1024).toFixed(1)} KB`
-                          : ""}
-                      </p>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-gray-400 hover:text-red-500 shrink-0"
-                      onClick={cancelRestore}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  <div className="flex items-start gap-3 p-4 bg-red-50 dark:bg-red-500/10 rounded-lg border border-red-500/20">
-                    <AlertTriangle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-                    <p className="text-[12.5px] text-red-900/80 dark:text-red-400 font-medium leading-relaxed">
-                      <strong>Destructive Action:</strong> This will permanently
-                      overwrite all current live data. This operation is
-                      irreversible.
-                    </p>
-                  </div>
-                  <div className="flex gap-3 pt-2 mt-auto">
-                    <Button
-                      variant="outline"
-                      onClick={cancelRestore}
-                      className="flex-1 h-10 px-4 rounded-md font-semibold text-[13px]"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={confirmRestore}
-                      className="flex-1 h-10 px-4 rounded-md bg-red-600 hover:bg-red-700 text-white font-semibold text-[13px] gap-2 transition-all active:scale-95"
-                    >
-                      <RotateCcw className="w-4 h-4 mr-2" /> Start Restore
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* RESTORING */}
-              {restoreStage === "restoring" && (
-                <div className="py-10 space-y-4 text-center animate-in fade-in duration-200 flex-1 flex flex-col justify-center">
-                  <div className="relative inline-block mx-auto">
-                    <RefreshCw className="w-10 h-10 text-orange-500 animate-spin" />
-                  </div>
-                  <div>
-                    <h4 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 uppercase tracking-tight">
-                      Restoring System...
-                    </h4>
-                    <p className={cn(hintCls, "mt-1")}>
-                      Please keep this application open
-                    </p>
-                  </div>
-                  <div className="w-full bg-gray-200 dark:bg-gray-800 rounded-full h-1.5 overflow-hidden">
-                    <div className="bg-orange-500 h-1.5 rounded-full w-2/3 animate-pulse"></div>
-                  </div>
-                </div>
-              )}
-
-              {/* SUCCESS */}
-              {restoreStage === "success" && (
-                <div className="py-10 space-y-4 text-center animate-in zoom-in-95 duration-200 flex-1 flex flex-col justify-center">
-                  <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-600" />
-                  </div>
-                  <h4 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">
-                    Restoration Successful!
-                  </h4>
-                  <p className={hintCls}>
-                    Backend is restarting — refreshing in 10 seconds...
+          {restoreStage === "confirm" && (
+            <div className="flex flex-1 flex-col gap-3.5 animate-in fade-in duration-200">
+              <div className="flex items-center gap-3 rounded-lg border border-border bg-background p-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground">
+                  <FileCode2 className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-mono text-[12.5px] font-semibold text-foreground">
+                    {sqlFile?.name}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground tabular-nums">
+                    {sqlFile
+                      ? sqlFile.size >= 1024 * 1024
+                        ? `${(sqlFile.size / (1024 * 1024)).toFixed(2)} MB`
+                        : `${(sqlFile.size / 1024).toFixed(1)} KB`
+                      : ""}
                   </p>
                 </div>
-              )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 shrink-0 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600"
+                  onClick={cancelRestore}
+                  aria-label="Remove file"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
 
-              {/* ERROR */}
-              {restoreStage === "error" && (
-                <div className="space-y-4 animate-in fade-in duration-200 flex-1 flex flex-col">
-                  <div className="flex flex-col items-center gap-3 p-4 sm:p-5 bg-red-50 dark:bg-red-950/20 rounded-lg border border-red-200 dark:border-red-800/40 text-center flex-1 justify-center">
-                    <XCircle className="w-10 h-10 text-red-500" />
-                    <div>
-                      <h4 className="text-[14px] font-semibold text-red-700 dark:text-red-400">
-                        Restoration Failed
-                      </h4>
-                      <p
-                        className={cn(
-                          hintCls,
-                          "text-red-600/80 dark:text-red-400/80 mt-1",
-                        )}
-                      >
-                        {restoreError}
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    onClick={cancelRestore}
-                    className="w-full h-10 px-4 rounded-md gap-2 font-semibold text-[13px] border-red-500/20 text-red-600 hover:bg-red-500/5 mt-auto"
-                  >
-                    <RotateCcw className="w-4 h-4 mr-2" /> Try Again
-                  </Button>
-                </div>
-              )}
+              <div className="flex items-start gap-2.5 rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-[12px] text-rose-700 dark:text-rose-400">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                <p className="leading-relaxed">
+                  <strong>Destructive action:</strong> This permanently
+                  overwrites live data for <strong>every customer</strong>. This
+                  cannot be undone.
+                </p>
+              </div>
+
+              <div className="mt-auto flex gap-2.5 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={cancelRestore}
+                  className="h-9.5 flex-1 rounded-lg border-border text-[13px] font-medium"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={confirmRestore}
+                  className="h-9.5 flex-1 gap-1.5 rounded-lg bg-rose-600 text-[13px] font-semibold text-white hover:bg-rose-700"
+                >
+                  <RotateCcw className="size-3.5" /> Start Restore
+                </Button>
+              </div>
             </div>
-          </SettingsCard>
-        </div>
-      </SettingsCard>
+          )}
 
-      <div className="pt-2 flex justify-center">
-        <p className={cn(hintCls, "flex items-center gap-2")}>
-          <AlertTriangle className="w-4 h-4 text-amber-500" />
-          Tip: Always perform a fresh backup before starting a system restore.
-        </p>
+          {restoreStage === "restoring" && (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 py-8 text-center animate-in fade-in duration-200">
+              <RefreshCw className="size-9 animate-spin text-amber-500" />
+              <div>
+                <h4 className="text-[14px] font-semibold text-foreground">
+                  Restoring database…
+                </h4>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                  Keep this tab open until completion
+                </p>
+              </div>
+              <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted">
+                <div className="h-full w-2/3 animate-pulse rounded-full bg-amber-500" />
+              </div>
+            </div>
+          )}
+
+          {restoreStage === "success" && (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 py-8 text-center animate-in zoom-in-95 duration-200">
+              <span className="flex size-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="size-7" />
+              </span>
+              <h4 className="text-[14px] font-semibold text-foreground">
+                Restoration successful
+              </h4>
+              <p className="text-[12px] text-muted-foreground">
+                Backend is restarting — reloading in 10 seconds…
+              </p>
+            </div>
+          )}
+
+          {restoreStage === "error" && (
+            <div className="flex flex-1 flex-col gap-3 animate-in fade-in duration-200">
+              <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-xl border border-rose-500/25 bg-rose-500/10 p-6 text-center">
+                <XCircle className="size-9 text-rose-600 dark:text-rose-400" />
+                <div>
+                  <h4 className="text-[14px] font-semibold text-rose-700 dark:text-rose-400">
+                    Restoration failed
+                  </h4>
+                  <p className="mt-1 text-[12px] text-rose-600/90 dark:text-rose-300/90">
+                    {restoreError}
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                onClick={cancelRestore}
+                className="h-9.5 w-full gap-1.5 rounded-lg border-rose-500/30 text-[13px] font-semibold text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+              >
+                <RotateCcw className="size-3.5" /> Try Again
+              </Button>
+            </div>
+          )}
+        </SettingsCard>
       </div>
     </div>
   );

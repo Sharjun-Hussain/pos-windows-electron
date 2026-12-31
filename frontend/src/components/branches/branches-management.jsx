@@ -19,8 +19,11 @@ export default function BranchesPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { canCreate, canUpdate, canDelete } = usePermission();
-  const { business } = useAppSettings();
-  const isEssential = business?.subscription_tier === "Essential";
+  const { business, can } = useAppSettings();
+  const isEssential = !can(
+    "multi_location",
+    business?.subscription_tier !== "Essential",
+  );
 
   const fetchBranches = async () => {
     if (!session?.accessToken) return;

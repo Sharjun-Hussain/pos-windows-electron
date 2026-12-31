@@ -8,6 +8,7 @@ import { CapabilityProvider } from '@/contexts/CapabilityContext';
 import { GlobalSettingsObserver } from '@/components/settings/GlobalSettingsObserver';
 import { OfflineSyncProvider } from '@/components/providers/OfflineSyncProvider';
 import ZoomEffect from '@/components/common/ZoomEffect';
+import SubscriptionGate from '@/app/subscription-gate';
 import { buildSmartFileName, normalizeFilterLabel } from '@/lib/exportUtils';
 import App from './App';
 import './globals.css';
@@ -116,7 +117,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <GlobalSettingsObserver />
         <ZoomEffect />
         <ErrorBoundary>
-          <App />
+          <SubscriptionGate>
+            <App />
+          </SubscriptionGate>
           <Toaster position="top-right" richColors />
         </ErrorBoundary>
       </CapabilityProvider>

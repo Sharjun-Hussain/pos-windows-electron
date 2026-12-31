@@ -24,6 +24,7 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Award,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";

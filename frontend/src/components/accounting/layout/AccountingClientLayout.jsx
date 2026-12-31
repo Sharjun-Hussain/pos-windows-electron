@@ -11,7 +11,7 @@ import { AccountingTopbar } from "@/components/accounting/layout/AccountingTopba
 
 export default function AccountingClientLayout({ children }) {
   const { data: session, status: authStatus } = useSession();
-  const { business, isLoading } = useAppSettings();
+  const { business, capabilities, isLoading } = useAppSettings();
 
   if (isLoading || authStatus === "loading") {
     return (
@@ -22,7 +22,7 @@ export default function AccountingClientLayout({ children }) {
   }
 
   // Suite Access & Entitlement Guard
-  const access = !isLoading && business?.id ? checkSuiteAccess("accounting", business, session) : { hasAccess: true };
+  const access = !isLoading && business?.id ? checkSuiteAccess("accounting", business, session, capabilities) : { hasAccess: true };
   if (!isLoading && business?.id && !access.hasAccess) {
     return (
       <SuiteUpgradePrompt

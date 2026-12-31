@@ -34,6 +34,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import React, { useEffect, useMemo, useState } from "react";
 import { useAppSettings } from "@/app/hooks/useAppSettings";
+import { SuiteLink } from "@/components/navigation/SuiteLink";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -267,6 +268,27 @@ function AccountingSidebarContent({ isMobile = false, onClose }) {
     return hasPos || hasB2b || hasCrm || hasHrm;
   }, [business, capabilities]);
 
+  // What the plan includes (old plans keep the full list).
+  const navSections = ADVANCED_NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items
+      .map((item) =>
+        item.subItems
+          ? {
+              ...item,
+              subItems: item.subItems.filter((s) =>
+                capabilities.canOpen(s.url),
+              ),
+            }
+          : item,
+      )
+      .filter((item) =>
+        item.subItems
+          ? item.subItems.length > 0
+          : capabilities.canOpen(item.url),
+      ),
+  })).filter((section) => section.items.length > 0);
+
   // Helper function to check if a navigation sub-item is active
   const isItemActive = (sub) => {
     const [subPath, subQuery] = sub.url.split("?");
@@ -357,8 +379,9 @@ function AccountingSidebarContent({ isMobile = false, onClose }) {
       {/* Optional: Go Back to ERP Dashboard if organization has Sales/Operations/Other suites enabled */}
       {canGoBackToERP && (
         <div className="px-2.5 pt-2.5 pb-1 shrink-0">
-          <Link
+          <SuiteLink
             href="/"
+            suite="erp"
             onClick={() => onClose?.()}
             title="Return to ERP Operations Dashboard"
             className={cn(
@@ -370,13 +393,13 @@ function AccountingSidebarContent({ isMobile = false, onClose }) {
             {expanded && (
               <span className="truncate text-[11.5px]">Back to ERP</span>
             )}
-          </Link>
+          </SuiteLink>
         </div>
       )}
 
       {/* Navigation Groups */}
       <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4 thin-scrollbar">
-        {ADVANCED_NAV_SECTIONS.map((section) => (
+        {navSections.map((section) => (
           <div key={section.header} className="space-y-1">
             {expanded ? (
               <p className="px-2.5 text-[11px] font-medium text-muted-foreground/80">

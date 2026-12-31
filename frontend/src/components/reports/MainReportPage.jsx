@@ -10,6 +10,7 @@ import {
   Factory,
   FileText,
   Filter,
+  Gem,
   Gift,
   History,
   LayoutGrid,
@@ -48,6 +49,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { usePermission } from "@/hooks/use-permission";
+import { PERMISSIONS } from "@/lib/permissions";
+import { canOpen, canUse } from "@/lib/planAccess";
+import { useGoldEnabled } from "@/components/gold/gold-api";
 
 // --- MOCK DATA ---
 const REPORTS_DATA = [
@@ -380,6 +385,25 @@ const REPORTS_DATA = [
       "Comprehensive daily analysis of sales, batch costs, and profit margins.",
     isFavorite: true,
   },
+  // Gold Category (shown only to gold-enabled orgs)
+  {
+    id: "gold-reports",
+    name: "Gold Reports",
+    href: "/gold/reports",
+    category: "Gold",
+    description:
+      "Daily summary, gold sales, purchases & KYC, vault stock, melting loss, jobs & credit.",
+    isFavorite: true,
+  },
+  {
+    id: "gold-profit-loss",
+    name: "Gold Profit & Loss",
+    href: "/gold/profit-loss",
+    category: "Gold",
+    description:
+      "Per-sale profit, monthly P&L statement and karat-wise margins.",
+    isFavorite: true,
+  },
 ];
 
 const CATEGORIES_BASE = [
@@ -402,6 +426,7 @@ const CATEGORIES_BASE = [
     icon: UtensilsCrossed,
     accent: "red",
   },
+  { id: "Gold", label: "Gold", icon: Gem, accent: "amber" },
 ];
 
 // Full literal class strings so Tailwind picks them up (no dynamic interpolation).
@@ -490,18 +515,54 @@ function ReportsContent({ isNested }) {
     (role) => role.name === "Sales Manager",
   );
 
-  const { business } = useAppSettings();
-  const isLoyaltyEnabled = business?.loyalty_enabled;
-  const isManufacturing =
-    business?.business_type?.toLowerCase() === "manufacturing";
-  const isRestaurant = business?.business_type?.toLowerCase() === "restaurant";
+  const { business, capabilities } = useAppSettings();
+  const isLoyaltyEnabled = canUse(
+    capabilities,
+    "loyalty",
+    Boolean(business?.loyalty_enabled),
+  );
+  const isManufacturing = canUse(
+    capabilities,
+    ["production_orders", "distributor_management"],
+    business?.business_type?.toLowerCase() === "manufacturing",
+  );
+  const isRestaurant = canUse(
+    capabilities,
+    "restaurant_pos",
+    business?.business_type?.toLowerCase() === "restaurant",
+  );
+  const { hasPermission } = usePermission();
+  const goldEnabled = useGoldEnabled(capabilities, {
+    canView: hasPermission(PERMISSIONS.GOLD_VIEW),
+  });
+  const businessTypeLower = (
+    business?.business_type ||
+    session?.user?.organization?.business_type ||
+    ""
+  ).toLowerCase();
+  const isGoldIndustry =
+    capabilities?.industry?.key === "jewelry" ||
+    businessTypeLower.includes("jewel") ||
+    businessTypeLower.includes("gold");
+  const isGoldOnly = goldEnabled && isGoldIndustry && !business?.is_master;
 
   const CATEGORIES = useMemo(() => {
     let list = CATEGORIES_BASE;
+    if (isGoldOnly) list = list.filter((c) => c.id === "Gold");
+    else if (!goldEnabled) list = list.filter((c) => c.id !== "Gold");
     if (!isLoyaltyEnabled) list = list.filter((c) => c.id !== "Loyalty");
     if (!isManufacturing) list = list.filter((c) => c.id !== "Manufacturing");
     if (!isRestaurant) list = list.filter((c) => c.id !== "Restaurant");
     if (isRestrictedRole) list = list.filter((c) => c.id !== "Finance");
+    // New plans: no heading without a report the customer can open.
+    if (capabilities?.access)
+      list = list.filter(
+        (c) =>
+          c.id === "All" ||
+          REPORTS_DATA.some(
+            (r) => r.category === c.id && canOpen(capabilities, r.href),
+          ),
+      );
 
     // Hide POS and Inventory modules if pos_enabled is false
     if (business?.pos_enabled === false) {
@@ -519,6 +580,9 @@ function ReportsContent({ isNested }) {
     isRestaurant,
     isRestrictedRole,
     business?.pos_enabled,
+    goldEnabled,
+    isGoldOnly,
+    capabilities,
   ]);
 
   const [activeCategory, setActiveCategory] = useState("All");
@@ -535,10 +599,13 @@ function ReportsContent({ isNested }) {
   // However, we must filter out loyalty reports if disabled
   const visibleReports = useMemo(() => {
     let list = reports;
+    if (isGoldOnly) list = list.filter((r) => r.category === "Gold");
+    else if (!goldEnabled) list = list.filter((r) => r.category !== "Gold");
     if (!isLoyaltyEnabled) list = list.filter((r) => r.category !== "Loyalty");
     if (!isManufacturing)
       list = list.filter((r) => r.category !== "Manufacturing");
     if (!isRestaurant) list = list.filter((r) => r.category !== "Restaurant");
+    list = list.filter((r) => canOpen(capabilities, r.href));
 
     // Hide POS and Inventory reports if pos_enabled is false
     if (business?.pos_enabled === false) {
@@ -556,6 +623,9 @@ function ReportsContent({ isNested }) {
     isManufacturing,
     isRestaurant,
     business?.pos_enabled,
+    goldEnabled,
+    isGoldOnly,
+    capabilities,
   ]);
 
   // Sync tab with URL
@@ -828,7 +898,9 @@ function ReportsContent({ isNested }) {
                     <div className="p-6 space-y-8">
                       {CATEGORIES.map((cat) => {
                         const items = REPORTS_DATA.filter(
-                          (r) => r.category === cat.id,
+                          (r) =>
+                            r.category === cat.id &&
+                            canOpen(capabilities, r.href),
                         );
                         if (items.length === 0) return null;
                         return (

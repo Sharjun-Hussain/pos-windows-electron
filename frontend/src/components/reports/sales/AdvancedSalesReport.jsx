@@ -22,6 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   TrendingUp,
+  BarChart3,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";

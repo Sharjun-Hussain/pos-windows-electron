@@ -1,4 +1,5 @@
 import api from "@/lib/axios";
+import { canPlatform, PLATFORM } from "@/lib/platform";
 
 export const SUPPORT_TICKET_CATEGORIES = [
   { id: "bug", label: "Bug / Something broken" },
@@ -82,34 +83,18 @@ export async function updateSupportTicket(session, id, patch) {
   return res.data?.data;
 }
 
-/** Frontend mirror of the backend isSupportStaff check (master org or Super Admin). */
+/** Frontend mirror of the backend isSupportStaff check. */
 export function isSupportStaffViewer(session) {
-  if (session?.user?.organization?.is_master === true) return true;
-  const roles = session?.user?.roles;
-  if (Array.isArray(roles)) {
-    return roles.some((r) =>
-      typeof r === "string" ? r === "Super Admin" : r?.name === "Super Admin",
-    );
-  }
-  return false;
+  return canPlatform(session, PLATFORM.SUPPORT);
 }
 
 /**
  * Who may open the staff-only support console (support.inzeedo.lk):
- * users carrying the "Support Admin" role (created in the master
- * organization via Users & Roles — no permissions needed) or Super Admins.
- * Backend still enforces master-org membership on /support/all, so these
- * users must live in the master organization.
+ * Super Admins, admin team members whose role includes support, and the older
+ * "Support Admin" role. They must belong to the master organization.
  */
 export function hasSupportConsoleAccess(session) {
-  const roles = session?.user?.roles;
-  if (Array.isArray(roles)) {
-    return roles.some((r) => {
-      const name = typeof r === "string" ? r : r?.name;
-      return name === "Support Admin" || name === "Super Admin";
-    });
-  }
-  return false;
+  return canPlatform(session, PLATFORM.SUPPORT);
 }
 
 export async function getSupportTicket(session, id) {

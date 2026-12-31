@@ -11,9 +11,9 @@ import { useRouter } from "next/navigation";
 import {
   Loader2, Save, X, Building, MapPin, Phone, Mail,
   User, Clock, Tag, Settings2, CheckCircle2,
-  Lock, ArrowUpCircle
 } from "lucide-react";
 import { useAppSettings } from "@/app/hooks/useAppSettings";
+import { FeatureLockedCard } from "@/components/settings/settings-primitives";
 
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -90,8 +90,11 @@ export function BranchForm({ initialData }) {
   const { data: session } = useSession();
   const accessToken = session?.accessToken;
   const isEditMode = !!initialData;
-  const { business } = useAppSettings();
-  const isEssential = business?.subscription_tier === "Essential";
+  const { business, can } = useAppSettings();
+  const isEssential = !can(
+    "multi_location",
+    business?.subscription_tier !== "Essential",
+  );
   const isSuperAdmin =
     session?.user?.roles?.includes?.("Super Admin") ||
     session?.user?.roles?.some?.((r) => r?.name === "Super Admin") ||
@@ -188,46 +191,43 @@ export function BranchForm({ initialData }) {
 
   if (isRestricted) {
     return (
-      <Card className="border-amber-500/30 bg-amber-500/5 overflow-hidden shadow-sm rounded-2xl">
-        <div className="h-1 bg-amber-500 w-full" />
-        <CardContent className="p-5 flex flex-col items-center text-center space-y-3">
-          <div className="p-2.5 bg-amber-500/15 border border-amber-500/25 rounded-full">
-            <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-base font-bold text-foreground leading-tight">Multi-Location Support Restricted</h2>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-              Your organization is on the <span className="font-bold text-amber-600 dark:text-amber-400 underline decoration-amber-500/40">Essential Plan</span>, optimized for single-location operations.
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl pt-1">
-            <div className="p-3 bg-card border border-border rounded-xl shadow-sm flex items-start gap-2.5 text-left">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-              <div>
-                <div className="text-xs font-bold text-foreground leading-none">Professional</div>
-                <p className="text-[11px] text-muted-foreground mt-1 leading-tight">Up to 5 locations with centralized management.</p>
-              </div>
-            </div>
-            <div className="p-3 bg-card border border-border rounded-xl shadow-sm flex items-start gap-2.5 text-left">
-              <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
-              <div>
-                <div className="text-xs font-bold text-foreground leading-none">Enterprise</div>
-                <p className="text-[11px] text-muted-foreground mt-1 leading-tight">Unlimited branches with advanced inventory sync.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-2 flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => router.back()} className="h-8 px-4 text-[10px] font-semibold border-border">
-              <X className="w-3.5 h-3.5 mr-2" /> Cancel
+      <div className="py-6 sm:py-10">
+        <FeatureLockedCard
+          title="Expand to multiple locations"
+          description="Your organization is on the Essential Plan, optimized for single-location operations. Upgrade to add branches with centralized control."
+          currentPlan="Essential Plan"
+          requiredPlan="Professional & Enterprise"
+          onUpgrade={() => router.push("/settings?tab=subscription")}
+          highlights={[
+            "Centralized branch dashboard",
+            "Per-location pricing & staff",
+            "Inter-branch stock transfers",
+            "Consolidated reporting",
+          ]}
+          secondaryAction={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => router.back()}
+              className="h-10 rounded-lg border-gray-200 px-4 text-[13px] font-medium text-gray-700 shadow-none dark:border-white/[0.1] dark:text-gray-300"
+            >
+              <X className="w-4 h-4 mr-1.5" /> Cancel
             </Button>
-            <Button size="sm" className="h-8 px-5 bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/10 text-[10px] font-bold" onClick={() => router.push('/settings?tab=subscription')}>
-              <ArrowUpCircle className="w-3.5 h-3.5 mr-2" /> Upgrade Plan
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+          }
+          tiers={[
+            {
+              name: "Professional",
+              description: "Up to 5 locations with centralized management.",
+            },
+            {
+              name: "Enterprise",
+              badge: "Unlimited",
+              description: "Unlimited branches with advanced inventory sync.",
+            },
+          ]}
+        />
+      </div>
     );
   }
 

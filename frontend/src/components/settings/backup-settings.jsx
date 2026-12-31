@@ -2,12 +2,10 @@
 
 import {
   AlertCircle,
-  ArrowUpCircle,
   CheckCircle2,
   Clock,
   Download,
   Loader2,
-  Lock,
   Mail,
   Settings,
   ShieldCheck,
@@ -18,7 +16,6 @@ import { useSettings } from "@/app/hooks/swr/useSettings";
 import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -32,6 +29,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import {
+  FeatureLockedCard,
   fieldLabelCls,
   inputCls,
   SaveBar,
@@ -46,9 +44,12 @@ export function BackupSettings() {
   const { data: response, isLoading } = useBusinessSettings();
   const [isSaving, setIsSaving] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
-  const { business } = useAppSettings();
+  const { business, can } = useAppSettings();
 
-  const isEssential = business?.subscription_tier === "Essential";
+  const isEssential = !can(
+    ["backup_manual", "backup_automatic"],
+    business?.subscription_tier !== "Essential",
+  );
   const _isProfessional = business?.subscription_tier === "Professional";
   const isEnterprise = business?.subscription_tier === "Enterprise";
 
@@ -56,8 +57,8 @@ export function BackupSettings() {
   // Professional: Manual only
   // Enterprise: Manual + Automatic
 
-  const canUseManual = !isEssential;
-  const canUseAuto = isEnterprise; // Only Enterprise for auto backup per request (Professional is "premium" here but only manual allowed)
+  const canUseManual = can("backup_manual", !isEssential);
+  const canUseAuto = can("backup_automatic", isEnterprise); // Only Enterprise for auto backup per request (Professional is "premium" here but only manual allowed)
 
   const [formData, setFormData] = useState({
     auto_backup_enabled: false,
@@ -127,63 +128,30 @@ export function BackupSettings() {
     <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
       {/* Feature Status Banner */}
       {isEssential && (
-        <Card className="rounded-lg border border-amber-200 dark:border-amber-500/20 bg-amber-50/20 dark:bg-amber-500/5 overflow-hidden mb-6">
-          <div className="h-1 bg-amber-500 w-full" />
-          <CardContent className="p-4 sm:p-5 flex flex-col items-center text-center space-y-3">
-            <div className="p-2 bg-amber-100 dark:bg-amber-500/10 rounded-full">
-              <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            </div>
-            <div className="space-y-1">
-              <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 leading-tight">
-                Backups unavailable
-              </h2>
-              <p className="text-[11.5px] font-medium text-gray-500 dark:text-gray-400 max-w-sm mx-auto leading-relaxed">
-                Your organization is on the{" "}
-                <span className="font-semibold text-amber-700 dark:text-amber-400 underline decoration-amber-300">
-                  Essential Plan
-                </span>
-                . Automated backups are a premium feature.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl pt-1">
-              <div className="p-3 bg-white dark:bg-[#1a1b1e] border border-gray-100 dark:border-white/[0.06] rounded-lg shadow-sm flex items-start gap-2 text-left">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-[11.5px] font-semibold text-gray-900 dark:text-gray-100 leading-none">
-                    Professional
-                  </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-tight">
-                    Manual snapshots and data exports enabled.
-                  </p>
-                </div>
-              </div>
-              <div className="p-3 bg-white dark:bg-[#1a1b1e] border border-gray-100 dark:border-white/[0.06] rounded-lg shadow-sm flex items-start gap-2 text-left">
-                <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-[11.5px] font-semibold text-gray-900 dark:text-gray-100 leading-none">
-                    Enterprise
-                  </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-tight">
-                    Automated hourly snapshots and cloud sync.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <Button
-                size="sm"
-                className="h-8 px-4 rounded-md bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/10 font-semibold text-[11px] gap-1.5 transition-all active:scale-95"
-                onClick={() => {
-                  window.location.href = "/settings?tab=subscription";
-                }}
-              >
-                <ArrowUpCircle className="w-3.5 h-3.5 mr-2" /> Upgrade Plan
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <FeatureLockedCard
+          className="mb-6 max-w-none"
+          title="Protect your workspace with backups"
+          description="Generate on-demand data snapshots or schedule automated cloud backups with retention policies so nothing is ever lost."
+          currentPlan="Essential Plan"
+          requiredPlan="Professional & Enterprise"
+          highlights={[
+            "One-click ZIP exports",
+            "Scheduled daily snapshots",
+            "Automated cloud sync",
+            "Retention policy control",
+          ]}
+          tiers={[
+            {
+              name: "Professional",
+              description: "Manual snapshots and data exports enabled.",
+            },
+            {
+              name: "Enterprise",
+              badge: "Automated",
+              description: "Automated hourly snapshots and cloud sync.",
+            },
+          ]}
+        />
       )}
 
       {isEssential ? (

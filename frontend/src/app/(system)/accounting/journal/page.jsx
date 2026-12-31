@@ -224,15 +224,17 @@ const JournalEntryRow = memo(function JournalEntryRow({
 });
 
 export default function ManualJournalPage() {
-  const { localization } = useAppSettings();
+  const { localization, canOpen } = useAppSettings();
+  const mayPost = canOpen("/accounting/journal?new=1");
   const currencySymbol = localization?.currency || "Rs";
   const { data: session, status: authStatus } = useSession();
   const searchParams = useSearchParams();
   const shouldOpenNew = searchParams.get("new") === "1";
 
-  const [activeTab, setActiveTab] = useState(
+  const [openTab, setActiveTab] = useState(
     shouldOpenNew ? "new-entry" : "register",
   );
+  const activeTab = mayPost ? openTab : "register";
   const [accounts, setAccounts] = useState([]);
   const [journalHistory, setJournalHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -504,30 +506,32 @@ export default function ManualJournalPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            onClick={() =>
-              setActiveTab(activeTab === "new-entry" ? "register" : "new-entry")
-            }
-            className={cn(
-              "h-8.5 px-3.5 text-xs font-medium gap-1.5 shadow-2xs border-none cursor-pointer transition-all",
-              activeTab === "new-entry"
-                ? "bg-muted text-foreground hover:bg-muted/80"
-                : "bg-emerald-600 hover:bg-emerald-700 text-white",
-            )}
-          >
-            {activeTab === "new-entry" ? (
-              <>
-                <FileText className="size-3.5" />
-                <span>View Journal Register</span>
-              </>
-            ) : (
-              <>
-                <Plus className="size-3.5" />
-                <span>Record New Entry</span>
-              </>
-            )}
-          </Button>
+          {mayPost && (
+            <Button
+              size="sm"
+              onClick={() =>
+                setActiveTab(activeTab === "new-entry" ? "register" : "new-entry")
+              }
+              className={cn(
+                "h-8.5 px-3.5 text-xs font-medium gap-1.5 shadow-2xs border-none cursor-pointer transition-all",
+                activeTab === "new-entry"
+                  ? "bg-muted text-foreground hover:bg-muted/80"
+                  : "bg-emerald-600 hover:bg-emerald-700 text-white",
+              )}
+            >
+              {activeTab === "new-entry" ? (
+                <>
+                  <FileText className="size-3.5" />
+                  <span>View Journal Register</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="size-3.5" />
+                  <span>Record New Entry</span>
+                </>
+              )}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -576,14 +580,16 @@ export default function ManualJournalPage() {
                 "Record New Entry" to post adjustments, equity, or expense
                 journals.
               </p>
-              <Button
-                size="sm"
-                className="mt-4 h-8 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs gap-1.5"
-                onClick={() => setActiveTab("new-entry")}
-              >
-                <Plus className="size-3.5" />
-                <span>Create First Entry</span>
-              </Button>
+              {mayPost && (
+                <Button
+                  size="sm"
+                  className="mt-4 h-8 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs gap-1.5"
+                  onClick={() => setActiveTab("new-entry")}
+                >
+                  <Plus className="size-3.5" />
+                  <span>Create First Entry</span>
+                </Button>
+              )}
             </Card>
           ) : (
             <div className="space-y-3">

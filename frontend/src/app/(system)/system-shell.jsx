@@ -13,6 +13,10 @@ import { useNavigationStore } from '@/store/useNavigationStore';
 import { Button } from '@/components/ui/button';
 import { ShieldAlert } from 'lucide-react';
 import { useWakeLock } from '@/hooks/use-wake-lock';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { NEW_DASHBOARD_PATH } from '@/lib/dashboard-version';
+import { useSettingsStore } from '@/store/useSettingsStore';
+import { canOpen } from '@/lib/planAccess';
 
 // Heavy / socket-driven widgets stay out of the initial bundle (Next 16:
 // route shell stays interactive while these stream in).
@@ -80,11 +84,21 @@ function ShellContent({ children }) {
   // Keep the screen awake on POS and customer-display screens
   useWakeLock(isPosScreen);
 
+  // The dashboards show saved reports without a connection, so a session that
+  // cannot be re-checked offline must not send the user to login (same rule as
+  // SessionGuard).
+  const isOnline = useOnlineStatus();
+  const localSession = useSettingsStore((s) => s.session);
+  const keepOffline =
+    !isOnline &&
+    Boolean(localSession?.accessToken) &&
+    (pathname === '/' || pathname === NEW_DASHBOARD_PATH);
+
   useEffect(() => {
-    if (status === 'unauthenticated') {
+    if (status === 'unauthenticated' && !keepOffline) {
       router.push(`/login?redirect=${encodeURIComponent(pathname)}`);
     }
-  }, [status, router, pathname]);
+  }, [status, router, pathname, keepOffline]);
 
   const moduleGuards = [
     {
@@ -147,6 +161,12 @@ function ShellContent({ children }) {
     }
   ];
 
+  // New plans: the plan decides alone. The checks above are for old plans.
+  const isPathOff = (path) => capabilities?.access
+    ? !canOpen(capabilities, path)
+    : moduleGuards.some(guard => guard.enabled === false
+      && guard.paths.some(p => path === p || path.startsWith(p + '/')));
+
   // If sessionOrg has business_type, we are ready instantly on frame 1 (zero network delay)
   const hasSessionType = Boolean(sessionOrg?.business_type);
   const settingsReady = hasSessionType || (!settingsLoading && business?.business_type != null);
@@ -155,16 +175,9 @@ function ShellContent({ children }) {
     guard.paths.some(path => pathname === path || pathname.startsWith(path + '/'))
   );
 
-  const isBlocked = status === 'authenticated' && settingsReady && (() => {
-    return moduleGuards.some(guard => {
-      if (guard.enabled === false) {
-        return guard.paths.some(path => pathname === path || pathname.startsWith(path + '/'));
-      }
-      return false;
-    });
-  })();
+  const isBlocked = status === 'authenticated' && settingsReady && isPathOff(pathname);
 
-  if (status === 'loading' || (!settingsReady && isGuardedRoute)) {
+  if ((status === 'loading' && !keepOffline) || (!settingsReady && isGuardedRoute)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <DashboardLayoutSkeleton />
@@ -172,7 +185,7 @@ function ShellContent({ children }) {
     );
   }
 
-  if (status === 'unauthenticated') return null;
+  if (status === 'unauthenticated' && !keepOffline) return null;
 
   if (isBlocked) {
     return (
@@ -192,13 +205,7 @@ function ShellContent({ children }) {
             if (history && history.length > 0) {
               for (let i = history.length - 1; i >= 0; i--) {
                 const path = history[i];
-                const isPathBlocked = moduleGuards.some(guard => {
-                  if (guard.enabled === false) {
-                    return guard.paths.some(p => path === p || path.startsWith(p + '/'));
-                  }
-                  return false;
-                });
-                if (!isPathBlocked && path !== pathname) {
+                if (!isPathOff(path) && path !== pathname) {
                   backPath = path;
                   break;
                 }

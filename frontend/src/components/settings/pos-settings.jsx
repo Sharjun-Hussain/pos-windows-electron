@@ -3,7 +3,6 @@
 import {
   Activity,
   AlignLeft,
-  ArrowUpCircle,
   CheckCircle2,
   ChevronRight,
   CreditCard,
@@ -63,6 +62,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
 import { BRAND } from "@/config/brand";
 import { useBeep } from "@/hooks/use-beep";
+import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { usePermission } from "@/hooks/use-permission";
 import { AVAILABLE_PAYMENTS } from "@/lib/constants";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -70,6 +70,7 @@ import { hardwareService } from "@/lib/qz-service";
 import { safeMergeSettings } from "@/lib/settings-utils";
 import { cn } from "@/lib/utils";
 import {
+  FeatureLockedCard,
   fieldLabelCls,
   inputCls,
   SaveBar,
@@ -80,6 +81,7 @@ import {
   ToggleRow,
   tabListCls,
 } from "./settings-primitives";
+import { customModule } from "@/lib/moduleOverrides";
 
 export function PosSettings() {
   const { hasPermission } = usePermission();
@@ -95,6 +97,9 @@ export function PosSettings() {
   const planFeatures = business?.plan?.features || [];
   const overrides = business?.module_overrides || [];
   const tier = business?.subscription_tier;
+  const { can } = useAppSettings();
+  const invoiceLocked = !can("invoice_customization", tier !== "Essential");
+  const paymentsLocked = !can("pos_payments", tier !== "Essential");
   const {
     isReady: isHardwareReady,
     isConnecting,
@@ -127,11 +132,13 @@ export function PosSettings() {
     }
   }, [isHardwareReady]);
 
-  const isShiftEnabled =
+  const isShiftEnabled = can(
+    "shift_management",
     planFeatures.includes("shift_management") ||
-    planFeatures.includes("all_features") ||
-    overrides.includes("shift_management") ||
-    tier === "Enterprise";
+      planFeatures.includes("all_features") ||
+      customModule(overrides, "shift_management") ||
+      tier === "Enterprise",
+  );
 
   const { playBeep } = useBeep();
   const [terminalName, setTerminalName] = useState("");
@@ -551,14 +558,14 @@ export function PosSettings() {
                 id: "invoice",
                 label: "Invoice Layout",
                 icon: FileText,
-                restricted: tier === "Essential",
+                restricted: invoiceLocked,
               },
               { id: "printer", label: "Hardware Control", icon: Printer },
               {
                 id: "payments",
                 label: "Payment Methods",
                 icon: CreditCard,
-                restricted: tier === "Essential",
+                restricted: paymentsLocked,
               },
               { id: "display", label: "Customer Display", icon: Monitor },
             ].map((tab) => (
@@ -1127,68 +1134,34 @@ export function PosSettings() {
           value="invoice"
           className="mt-0 outline-none animate-in fade-in-0 duration-300"
         >
-          {tier === "Essential" ? (
-            <div className="py-12">
-              <SettingsCard
-                className="border-amber-200 dark:border-amber-500/20 bg-amber-50/20 dark:bg-amber-500/5 max-w-2xl mx-auto"
-                bodyClassName="p-0"
-              >
-                <div className="h-1 bg-amber-500 w-full" />
-                <div className="p-4 sm:p-5 flex flex-col items-center text-center space-y-3">
-                  <div className="p-2 bg-amber-100 rounded-full">
-                    <Lock className="w-5 h-5 text-amber-600" />
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 leading-tight">
-                      Advanced Customization Restricted
-                    </h2>
-                    <p className="text-[11px] text-gray-500 max-w-sm mx-auto leading-relaxed">
-                      Your organization is on the{" "}
-                      <span className="font-semibold text-amber-700 underline decoration-amber-300">
-                        Essential Plan
-                      </span>
-                      . Thermal and A4 document layout customization are premium
-                      features.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl pt-1">
-                    <div className="p-3 bg-white border border-gray-100 rounded-lg shadow-sm flex items-start gap-2 text-left">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 leading-none">
-                          Professional
-                        </div>
-                        <p className="text-[9px] text-gray-400 mt-1 leading-tight">
-                          Full layout control and messaging customization.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="p-3 bg-white border border-gray-100 rounded-lg shadow-sm flex items-start gap-2 text-left">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 leading-none">
-                          Enterprise
-                        </div>
-                        <p className="text-[9px] text-gray-400 mt-1 leading-tight">
-                          Professional A4 Invoicing with white-labeling.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    <Button
-                      size="sm"
-                      className="h-8 px-5 bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/10 text-[10px] font-semibold"
-                      onClick={() => router.push("/settings?tab=subscription")}
-                    >
-                      <ArrowUpCircle className="w-3.5 h-3.5 mr-2" /> Upgrade
-                      Plan
-                    </Button>
-                  </div>
-                </div>
-              </SettingsCard>
+          {invoiceLocked ? (
+            <div className="py-6 sm:py-10">
+              <FeatureLockedCard
+                title="Customize thermal & A4 receipts"
+                description="Tailor paper widths, branding, customer fields, QR codes, and messaging across every POS receipt and invoice."
+                currentPlan="Essential Plan"
+                requiredPlan="Professional & Enterprise"
+                onUpgrade={() => router.push("/settings?tab=subscription")}
+                highlights={[
+                  "58mm, 80mm & A4 formats",
+                  "Custom logo & header text",
+                  "Tax & discount columns",
+                  "Instant live preview",
+                ]}
+                tiers={[
+                  {
+                    name: "Professional",
+                    description:
+                      "Full layout control and messaging customization.",
+                  },
+                  {
+                    name: "Enterprise",
+                    badge: "White-label",
+                    description:
+                      "Professional A4 invoicing with white-labeling.",
+                  },
+                ]}
+              />
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
@@ -2160,68 +2133,34 @@ export function PosSettings() {
           value="payments"
           className="mt-0 space-y-4 outline-none animate-in fade-in-0 duration-300"
         >
-          {tier === "Essential" ? (
-            <div className="py-12">
-              <SettingsCard
-                className="border-amber-200 dark:border-amber-500/20 bg-amber-50/20 dark:bg-amber-500/5 max-w-2xl mx-auto"
-                bodyClassName="p-0"
-              >
-                <div className="h-1 bg-amber-500 w-full" />
-                <div className="p-4 sm:p-5 flex flex-col items-center text-center space-y-3">
-                  <div className="p-2 bg-amber-100 rounded-full">
-                    <Lock className="w-5 h-5 text-amber-600" />
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 leading-tight">
-                      Additional Payment Methods
-                    </h2>
-                    <p className="text-[11px] text-gray-500 max-w-sm mx-auto leading-relaxed">
-                      Your organization is on the{" "}
-                      <span className="font-semibold text-amber-700 underline decoration-amber-300">
-                        Essential Plan
-                      </span>
-                      . Advanced payment methodologies (QR, Wallets, Transfers)
-                      are premium features.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl pt-1">
-                    <div className="p-3 bg-white border border-gray-100 rounded-lg shadow-sm flex items-start gap-2 text-left">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 leading-none">
-                          Professional
-                        </div>
-                        <p className="text-[9px] text-gray-400 mt-1 leading-tight">
-                          Enable digital transfers and cheque settlements.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="p-3 bg-white border border-gray-100 rounded-lg shadow-sm flex items-start gap-2 text-left">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 leading-none">
-                          Enterprise
-                        </div>
-                        <p className="text-[9px] text-gray-400 mt-1 leading-tight">
-                          Dynamic QR payments and digital wallet integration.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    <Button
-                      size="sm"
-                      className="h-8 px-5 bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/10 text-[10px] font-semibold"
-                      onClick={() => router.push("/settings?tab=subscription")}
-                    >
-                      <ArrowUpCircle className="w-3.5 h-3.5 mr-2" /> Upgrade
-                      Plan
-                    </Button>
-                  </div>
-                </div>
-              </SettingsCard>
+          {paymentsLocked ? (
+            <div className="py-6 sm:py-10">
+              <FeatureLockedCard
+                title="Unlock additional payment methods"
+                description="Accept bank transfers, cheques, dynamic QR payments, and digital wallets directly inside your POS checkout."
+                currentPlan="Essential Plan"
+                requiredPlan="Professional & Enterprise"
+                onUpgrade={() => router.push("/settings?tab=subscription")}
+                highlights={[
+                  "Bank transfer & cheques",
+                  "Dynamic QR payments",
+                  "Digital wallet support",
+                  "Unified reconciliation",
+                ]}
+                tiers={[
+                  {
+                    name: "Professional",
+                    description:
+                      "Enable digital transfers and cheque settlements.",
+                  },
+                  {
+                    name: "Enterprise",
+                    badge: "Full suite",
+                    description:
+                      "Dynamic QR payments and digital wallet integration.",
+                  },
+                ]}
+              />
             </div>
           ) : (
             <SettingsCard bodyClassName="p-4 sm:p-5">

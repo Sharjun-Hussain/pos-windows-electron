@@ -2,7 +2,6 @@
 
 import {
   Activity,
-  ArrowUpCircle,
   BellRing,
   CheckCircle2,
   ExternalLink,
@@ -10,7 +9,6 @@ import {
   History,
   Info,
   Loader2,
-  Lock,
   Mail,
   PhoneCall,
   Send,
@@ -25,7 +23,6 @@ import { toast } from "sonner";
 import { useSettings } from "@/app/hooks/swr/useSettings";
 import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -39,6 +36,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import {
+  FeatureLockedCard,
   fieldLabelCls,
   hintCls,
   iconTileCls,
@@ -234,8 +232,11 @@ function ProviderGuide({ guide }) {
 }
 
 export function CommunicationSettings() {
-  const { business, isLoading: isSettingsLoading } = useAppSettings();
-  const isEssential = business?.subscription_tier === "Essential";
+  const { business, can, isLoading: isSettingsLoading } = useAppSettings();
+  const isEssential = !can(
+    ["app:email", "app:sms", "app:whatsapp"],
+    business?.subscription_tier !== "Essential",
+  );
   const { data: session } = useSession();
   const isSuperAdmin = session?.user?.roles?.some(
     (role) => role.toLowerCase() === "super admin",
@@ -352,67 +353,33 @@ export function CommunicationSettings() {
 
   if (isEssential) {
     return (
-      <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        <Card className="border-amber-200 bg-amber-50/20 overflow-hidden">
-          <div className="h-1 bg-amber-500 w-full" />
-          <CardContent className="p-12 flex flex-col items-center text-center space-y-4">
-            <div className="p-4 bg-amber-100 rounded-full shadow-inner">
-              <Lock className="w-10 h-10 text-amber-600" />
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-lg font-semibold text-gray-900 tracking-tight leading-tight">
-                Communication Hub Restricted
-              </h2>
-              <p className="text-[12.5px] text-gray-500 dark:text-gray-400 max-w-md mx-auto leading-relaxed">
-                Your organization is on the{" "}
-                <span className="font-semibold text-amber-700 underline decoration-amber-300">
-                  Essential Plan
-                </span>
-                . Advanced SMTP routing and global SMS gateways are premium
-                features.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 w-full max-w-2xl pt-4 text-left">
-              <div className="p-4 bg-white border border-gray-100 rounded-lg shadow-sm flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-[13px] font-semibold text-gray-900">
-                    Enterprise SMTP Routing
-                  </div>
-                  <p className="text-[11.5px] font-medium text-gray-500 dark:text-gray-400 mt-1 leading-relaxed text-balance">
-                    Integrate with SendGrid, Mailgun, or Amazon SES for reliable
-                    email delivery at scale.
-                  </p>
-                </div>
-              </div>
-              <div className="p-4 bg-white border border-gray-100 rounded-lg shadow-sm flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-[13px] font-semibold text-gray-900">
-                    Global SMS Gateway
-                  </div>
-                  <p className="text-[11.5px] font-medium text-gray-500 dark:text-gray-400 mt-1 leading-relaxed text-balance">
-                    Connect Twilio or Vonage to trigger automated SMS
-                    notifications to customers and staff.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4">
-              <Button
-                size="lg"
-                className="h-12 px-8 rounded-md bg-amber-600 hover:bg-amber-700 text-white shadow-xl shadow-amber-600/20 text-[13px] font-semibold gap-3 transition-all active:scale-95"
-                onClick={() =>
-                  (window.location.href = "/settings?tab=subscription")
-                }
-              >
-                <ArrowUpCircle className="w-4 h-4" /> Upgrade to Professional
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="py-6 sm:py-10 animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <FeatureLockedCard
+          title="Automate emails & SMS alerts"
+          description="Connect your own SMTP server and global SMS gateway to send branded receipts, alerts, and notifications at scale."
+          currentPlan="Essential Plan"
+          requiredPlan="Professional & Enterprise"
+          ctaLabel="Upgrade to Professional"
+          highlights={[
+            "Custom SMTP / SendGrid / SES",
+            "Twilio & Vonage SMS",
+            "Automated customer alerts",
+            "Delivery status monitoring",
+          ]}
+          tiers={[
+            {
+              name: "Enterprise SMTP Routing",
+              description:
+                "Integrate with SendGrid, Mailgun, or Amazon SES for reliable email delivery at scale.",
+            },
+            {
+              name: "Global SMS Gateway",
+              badge: "Add-on",
+              description:
+                "Connect Twilio or Vonage to trigger automated SMS notifications to customers and staff.",
+            },
+          ]}
+        />
       </div>
     );
   }

@@ -9,9 +9,12 @@ export default function ZoomEffect() {
     try {
       document.documentElement.style.setProperty("--zoom-level", String(clamped));
       if (typeof window !== "undefined" && window.api?.setZoomFactor) {
+        delete document.body.dataset.pageZoomed;
         window.api.setZoomFactor(clamped);
       } else {
         document.body.style.zoom = String(clamped);
+        if (clamped !== 1) document.body.dataset.pageZoomed = "true";
+        else delete document.body.dataset.pageZoomed;
       }
     } catch {
       /* ignore */

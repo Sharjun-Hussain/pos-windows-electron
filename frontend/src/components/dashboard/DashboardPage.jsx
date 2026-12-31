@@ -6,26 +6,31 @@ import {
   Activity,
   BarChart3,
   LayoutDashboard,
-  Menu,
   Store,
   Truck,
-  X,
   Zap,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppSettings } from "@/app/hooks/useAppSettings";
+import { useGoldEnabled } from "@/components/gold/gold-api";
+import GoldDashboard from "@/components/gold/gold-dashboard";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { usePermission } from "@/hooks/use-permission";
 import { useTranslation } from "@/hooks/useTranslation";
+import { PERMISSIONS } from "@/lib/permissions";
+import { normalizeToCanonicalIndustry } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils";
 import AiForecastWidget from "./AiForecastWidget";
 import DashboardCharts from "./DashboardCharts";
 import DashboardTableMonitor from "./DashboardTableMonitor";
 import DistributionAnalyticsDashboard from "./DistributionAnalyticsDashboard";
 import Header from "./Header";
+import IntegrationCards from "./IntegrationCards";
 import QuickActions from "./QuickAction";
 import StatsGrid from "./StatsGrid";
 import SetupChecklist from "./setup-checklist";
+import TryNewDashboard from "./TryNewDashboard";
 
 export default function Dashboard({
   summaryData,
@@ -38,7 +43,13 @@ export default function Dashboard({
   const searchParams = useSearchParams();
   const pathname = usePathname();
 
-  const { business, pos } = useAppSettings();
+  const { business, pos, capabilities, can, isLoading } = useAppSettings();
+  // Live figures and the table monitor are their own modules on new plans.
+  // Until the plan is known, show only what the server already sent.
+  const showFigures = isLoading
+    ? Boolean(summaryData) || !isOnline
+    : can("dashboard_kpi_live");
+  const { hasPermission } = usePermission();
   const { t } = useTranslation();
   const businessType = String(business?.business_type || "")
     .trim()
@@ -47,6 +58,25 @@ export default function Dashboard({
   const isManufacturing =
     businessType === "manufacturing" || businessType === "manufacturer";
   const isRestaurant = businessType === "restaurant";
+  // Gold shop = the "Jewelry & Gemstones" industry from the dropdown list
+  // (canonical key `jewelry`). v2 capability orgs carry it in
+  // capabilities.industry.key; legacy orgs in the free-text business_type.
+  const industryKey =
+    capabilities?.industry?.key ||
+    business?.industry_key ||
+    normalizeToCanonicalIndustry(business?.business_type);
+  const isGoldIndustry =
+    industryKey === "jewelry" || businessType === "gold";
+  // Gold shop orgs get the overview content (rate, vault, movements) and
+  // gold-only stats/quick actions on the dashboard instead of retail KPIs.
+  // Probe only for the jewelry industry — no wasted /config call otherwise.
+  const goldEnabled = useGoldEnabled(capabilities, {
+    canView: isGoldIndustry && hasPermission(PERMISSIONS.GOLD_VIEW),
+  });
+  const isGold =
+    isGoldIndustry &&
+    goldEnabled &&
+    hasPermission(PERMISSIONS.GOLD_VIEW);
 
   // Read view from URL (?view=distribution or default), only allowed for manufacturing businesses
   const viewParam = searchParams?.get("view");
@@ -89,7 +119,6 @@ export default function Dashboard({
     [searchParams, pathname, router, isManufacturing],
   );
 
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const containerRef = useRef(null);
 
   useGSAP(
@@ -107,26 +136,15 @@ export default function Dashboard({
     { scope: containerRef },
   );
 
-  // Sync local icon state with sidebar open state
-  useEffect(() => {
-    const handleToggle = () => setIsMobileMenuOpen((prev) => !prev);
-    window.addEventListener("toggleMobileSidebar", handleToggle);
-    return () =>
-      window.removeEventListener("toggleMobileSidebar", handleToggle);
-  }, []);
-
-  const handleMobileMenuClick = () => {
-    window.dispatchEvent(new Event("toggleMobileSidebar"));
-  };
-
   return (
-    <div className="relative min-h-screen bg-background" ref={containerRef}>
+    // -mx-2 cancels the shell's side padding so the header spans full width.
+    <div className="relative -mx-2 min-h-full bg-background" ref={containerRef}>
       <Header
         activeSection={activeSection}
         onSectionChange={handleSectionChange}
       />
 
-      <main className="p-4 sm:p-6 lg:p-8">
+      <div className="p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-8">
         {!isOnline && (
           <output className="mb-5 block rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
             Offline dashboard — showing saved reports where available. Figures
@@ -139,6 +157,7 @@ export default function Dashboard({
             </a>
           </output>
         )}
+        {isOnline && <TryNewDashboard />}
         {/* Shopify-style Compact Segmented Control (Only for manufacturing businesses) */}
         {isManufacturing && (
           <div className="mb-5 flex items-center justify-between">
@@ -179,6 +198,7 @@ export default function Dashboard({
             {isOnline && <SetupChecklist setupGuide={setupGuide} />}
 
             {/* 1. Stats Section */}
+            {(isGold || showFigures) && (
             <div id="dashboard-stats" className="dashboard-item">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
@@ -187,11 +207,16 @@ export default function Dashboard({
                   </div>
                   <div>
                     <h2 className="text-xl font-bold text-foreground tracking-tight">
-                      {t("dashboard.store_overview") || "Store Overview"}
+                      {isGold
+                        ? t("dashboard.gold_overview") || "Gold Overview"
+                        : t("dashboard.store_overview") || "Store Overview"}
                     </h2>
                     <p className="text-sm text-muted-foreground mt-0.5 font-medium opacity-80">
-                      {t("dashboard.store_overview_desc") ||
-                        "A quick summary of your sales and stock today."}
+                      {isGold
+                        ? t("dashboard.gold_overview_desc") ||
+                          "Live rate, vault balance and recent gold movements."
+                        : t("dashboard.store_overview_desc") ||
+                          "A quick summary of your sales and stock today."}
                     </p>
                   </div>
                 </div>
@@ -204,11 +229,16 @@ export default function Dashboard({
                   </div>
                 )}
               </div>
-              <StatsGrid
-                initialData={summaryData}
-                initialScope={initialScope}
-              />
+              {isGold ? (
+                <GoldDashboard />
+              ) : (
+                <StatsGrid
+                  initialData={summaryData}
+                  initialScope={initialScope}
+                />
+              )}
             </div>
+            )}
 
             {/* AI Sales & Demand Forecast Widget (temporarily disabled for perf testing) */}
             {/* <div id="dashboard-ai-forecast" className="dashboard-item">
@@ -217,7 +247,7 @@ export default function Dashboard({
 
             {/* Restaurant Seating Monitor */}
             {isOnline &&
-              isRestaurant &&
+              can("floor_plan", isRestaurant) &&
               pos?.showTableMonitor !== false &&
               business?.pos_enabled !== false && (
                 <div
@@ -245,12 +275,17 @@ export default function Dashboard({
                     </p>
                   </div>
                 </div>
-                <QuickActions />
+                <QuickActions isGold={isGold} />
               </div>
             )}
 
-            {/* 1.5. Charts Section */}
-            {pos?.showCharts !== false && (
+            {/* 2.5 Integrations Section (Shopify/WhatsApp) */}
+            {isOnline && pos?.showIntegrations !== false && (
+              <IntegrationCards />
+            )}
+
+            {/* 1.5. Charts Section (retail sales KPIs — not for gold shops) */}
+            {!isGold && showFigures && pos?.showCharts !== false && (
               <div id="dashboard-charts" className="dashboard-item">
                 <div className="flex items-center gap-3 mb-6">
                   <div className="p-2 bg-indigo-100 dark:bg-indigo-500/20 rounded-xl">
@@ -293,19 +328,7 @@ export default function Dashboard({
             )}
           </div>
         )}
-      </main>
-
-      {/* Mobile Floating Menu Button — mirrors the CustomSidebar button for pages outside the (system) layout */}
-      <button
-        onClick={handleMobileMenuClick}
-        className="md:hidden fixed bottom-6 right-6 z-100 p-4 rounded-full bg-emerald-600 text-white shadow-xl hover:scale-105 active:scale-95 transition-transform"
-      >
-        {isMobileMenuOpen ? (
-          <X className="size-6" />
-        ) : (
-          <Menu className="size-6" />
-        )}
-      </button>
+      </div>
     </div>
   );
 }

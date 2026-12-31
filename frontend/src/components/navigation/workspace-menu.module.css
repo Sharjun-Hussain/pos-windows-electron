@@ -1,0 +1,171 @@
+/* The account menu: small moves in the style of the CoDesk website. */
+
+.head {
+  position: relative;
+  overflow: hidden;
+  background: #130c2e;
+}
+
+.line {
+  height: 4px;
+  background: linear-gradient(90deg, #6a2ff0 0 33.4%, #ef2fb8 33.4% 66.7%, #ff8a1a 66.7%);
+}
+
+.slat {
+  position: absolute;
+  inset-block: -12px;
+  left: 0;
+  width: 44px;
+  background: var(--slat);
+  transform: translateX(-240px) skewX(-28deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slat {
+    animation: sweep 0.95s cubic-bezier(0.45, 0.05, 0.3, 1) calc(0.08s + var(--i) * 0.05s) both;
+  }
+
+  .in {
+    animation: rise 0.36s cubic-bezier(0.22, 1, 0.36, 1) calc(0.06s + var(--i) * 0.035s) both;
+  }
+
+  .icon svg,
+  .icon svg > * {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .item[data-highlighted] .icon {
+    animation: pop 0.45s cubic-bezier(0.34, 1.6, 0.5, 1);
+  }
+
+  /* The top box hops off the pile. */
+  .item[data-highlighted] .boxes svg > :nth-child(n + 9) {
+    animation: hop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+
+  /* One coin jumps. */
+  .item[data-highlighted] .coins svg > :first-child {
+    animation: hop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+
+  /* The rings close in on the middle. */
+  .item[data-highlighted] .target svg > * {
+    animation: ring 0.5s cubic-bezier(0.34, 1.6, 0.5, 1) both;
+  }
+  .item[data-highlighted] .target svg > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .item[data-highlighted] .target svg > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+
+  /* The second person walks in. */
+  .item[data-highlighted] .users svg > :nth-child(2),
+  .item[data-highlighted] .users svg > :nth-child(3) {
+    animation: walk 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .item[data-highlighted] .person svg > circle {
+    animation: hop 0.55s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+
+  /* The bill prints from the top. */
+  .item[data-highlighted] .bill svg {
+    animation: print 0.6s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  }
+
+  .item[data-highlighted] .gear svg {
+    animation: turn 0.7s cubic-bezier(0.34, 1.3, 0.5, 1);
+  }
+
+  /* The tick is drawn. */
+  .item[data-highlighted] .shield svg > :last-child {
+    stroke-dasharray: 10;
+    animation: draw 0.5s ease-out 0.1s both;
+  }
+
+  .item[data-highlighted] .lock svg {
+    animation: shake 0.45s ease-in-out;
+  }
+
+  /* The arrow leaves through the door. */
+  .item[data-highlighted] .door svg > :nth-child(-n + 2) {
+    animation: leave 0.6s cubic-bezier(0.45, 0.05, 0.3, 1);
+  }
+}
+
+@keyframes sweep {
+  to {
+    transform: translateX(460px) skewX(-28deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pop {
+  40% {
+    transform: scale(1.1);
+  }
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-4px);
+  }
+  75% {
+    transform: translateY(1px);
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes walk {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
+@keyframes print {
+  from {
+    clip-path: inset(0 0 100%);
+    transform: translateY(-3px);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(120deg);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 10;
+  }
+}
+@keyframes shake {
+  25%,
+  75% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes leave {
+  45% {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  46% {
+    opacity: 0;
+    transform: translateX(-5px);
+  }
+}

@@ -1,15 +1,17 @@
-import { pageTitle } from "@/config/brand";
+import { Suspense } from "react";
 import ProfilePage from "@/components/profile/ProfilePage";
-import React from "react";
+import { pageTitle } from "@/config/brand";
 
 export const metadata = {
   title: pageTitle("My Profile"),
-  description:
-    "Update your name, phone number, photo, password, security and activity.",
+  description: "Your details, security, login history and preferences.",
 };
 
-const page = () => {
-  return <ProfilePage />;
-};
-
-export default page;
+export default function Page() {
+  // The open tab is read from the address.
+  return (
+    <Suspense>
+      <ProfilePage />
+    </Suspense>
+  );
+}

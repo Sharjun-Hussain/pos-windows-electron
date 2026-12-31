@@ -146,11 +146,12 @@ export function usePosActions({
     setIsProcessing(true);
 
     let saleData = null;
+    // Declared outside `try`: the offline fallback in `catch` needs it too.
+    const isRestaurant = business?.business_type?.toLowerCase().includes('restaurant');
 
     try {
       const isWalkIn = !state.customer && !state.distributor;
       const isManufacturing = business?.business_type === 'manufacturing';
-      const isRestaurant = business?.business_type?.toLowerCase().includes('restaurant');
 
       if (isManufacturing && isWalkIn) {
         toast.error("Manufacturing organizations require a selected partner (Distributor/Customer) to complete transactions.");

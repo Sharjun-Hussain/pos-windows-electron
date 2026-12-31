@@ -1,0 +1,176 @@
+/* ERP side menu. Lucide puts the icon's name on the svg, so each icon gets its own small move. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .hot svg,
+  .hot svg > * {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .hot:hover svg,
+  .hot:focus-visible svg {
+    animation: pop 0.4s cubic-bezier(0.34, 1.6, 0.5, 1);
+  }
+
+  /* Squares press one after the other. */
+  .hot:hover :global(:is(.lucide-layout-dashboard, .lucide-layout-grid)) > * {
+    animation: tap 0.4s cubic-bezier(0.34, 1.6, 0.5, 1);
+  }
+  .hot:hover :global(:is(.lucide-layout-dashboard, .lucide-layout-grid)) > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .hot:hover :global(:is(.lucide-layout-dashboard, .lucide-layout-grid)) > :nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .hot:hover :global(:is(.lucide-layout-dashboard, .lucide-layout-grid)) > :nth-child(4) {
+    animation-delay: 0.18s;
+  }
+
+  /* The top box hops off the pile. */
+  .hot:hover :global(.lucide-boxes) > :nth-child(n + 9),
+  .hot:hover :global(.lucide-archive) > :first-child {
+    animation: hop 0.55s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+
+  /* Things on wheels drive. */
+  .hot:hover :global(:is(.lucide-shopping-cart, .lucide-truck)) {
+    animation: drive 0.7s cubic-bezier(0.45, 0.05, 0.3, 1);
+  }
+
+  /* The sheets lift one by one. */
+  .hot:hover :global(.lucide-layers) > * {
+    animation: hop 0.5s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  .hot:hover :global(.lucide-layers) > :nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .hot:hover :global(.lucide-layers) > :nth-child(3) {
+    animation-delay: 0.14s;
+  }
+
+  .hot:hover :global(.lucide-settings) {
+    animation: turn 0.7s cubic-bezier(0.34, 1.3, 0.5, 1);
+  }
+
+  /* The bars grow. */
+  .hot:hover :global(.lucide-chart-column) > :nth-child(n + 2) {
+    transform-origin: 50% 100%;
+    animation: grow 0.5s cubic-bezier(0.34, 1.4, 0.5, 1) both;
+  }
+  .hot:hover :global(.lucide-chart-column) > :nth-child(3) {
+    animation-delay: 0.08s;
+  }
+  .hot:hover :global(.lucide-chart-column) > :nth-child(4) {
+    animation-delay: 0.16s;
+  }
+
+  /* Things that hang swing. */
+  .hot:hover
+    :global(:is(.lucide-tag, .lucide-tags, .lucide-award, .lucide-gem, .lucide-scale, .lucide-badge-percent, .lucide-wallet)) {
+    transform-origin: 50% 10%;
+    animation: swing 0.7s ease-in-out;
+  }
+
+  /* Turn back. */
+  .hot:hover :global(:is(.lucide-history, .lucide-rotate-ccw, .lucide-undo, .lucide-undo-2)) {
+    animation: back 0.6s cubic-bezier(0.34, 1.3, 0.5, 1);
+  }
+
+  /* The second person walks in. */
+  .hot:hover :global(.lucide-users) > :nth-child(2),
+  .hot:hover :global(.lucide-users) > :nth-child(3) {
+    animation: walk 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Lights and screens blink on. */
+  .hot:hover :global(:is(.lucide-monitor, .lucide-lightbulb, .lucide-zap)) > :first-child {
+    animation: glow 0.7s ease-out;
+  }
+
+  /* Paper comes out of the printer. */
+  .hot:hover
+    :global(:is(.lucide-receipt, .lucide-file-text, .lucide-file-plus, .lucide-file-input, .lucide-clipboard-list, .lucide-barcode)) {
+    animation: print 0.55s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  }
+}
+
+@keyframes pop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+@keyframes tap {
+  40% {
+    transform: scale(0.7);
+  }
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-3px);
+  }
+  75% {
+    transform: translateY(1px);
+  }
+}
+@keyframes drive {
+  45% {
+    transform: translateX(7px);
+    opacity: 0;
+  }
+  46% {
+    transform: translateX(-7px);
+    opacity: 0;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(120deg);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes swing {
+  20% {
+    transform: rotate(14deg);
+  }
+  45% {
+    transform: rotate(-11deg);
+  }
+  70% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes back {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes walk {
+  from {
+    opacity: 0;
+    transform: translateX(5px);
+  }
+}
+@keyframes glow {
+  20%,
+  60% {
+    fill: currentColor;
+  }
+  0%,
+  40%,
+  100% {
+    fill: transparent;
+  }
+}
+@keyframes print {
+  from {
+    clip-path: inset(0 0 100%);
+    transform: translateY(-3px);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}

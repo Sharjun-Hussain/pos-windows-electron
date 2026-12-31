@@ -40,20 +40,26 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { handleAppLogout } from "@/lib/authUtils";
+import {
+  AccountFace,
+  AccountMenuContent,
+} from "@/components/navigation/UserWorkspaceMenu";
+import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useTheme } from "next-themes";
 import React, { useEffect, useState } from "react";
 import { useCrmLayout } from "@/app/crm/CrmLayoutContext";
 import { useThemeTransition } from "@/hooks/use-theme-transition";
+import { useTenantCapabilities } from "@/contexts/CapabilityContext";
 import { cn } from "@/lib/utils";
 
 // TEMP — for now only: hide the CRM Modules (Layers) rail button, its
 // sub-sidebar menu (Setup Guide, Activities, Insights, Sales Inbox) and the
 // Support center docs block. Set to false to restore everything.
-const TEMP_HIDE_CRM_MODULES = true;
+const TEMP_HIDE_CRM_MODULES = false;
 
 const crmModules = {
   crm: [
+    { type: "label", name: "DASHBOARDS" },
     {
       name: "Dashboards",
       path: "/crm/dashboards/overview",
@@ -61,9 +67,20 @@ const crmModules = {
       subItems: [
         { name: "Overview", path: "/crm/dashboards/overview" },
         { name: "Leads", path: "/crm/dashboards/leads" },
+        { name: "Deals & Pipeline", path: "/crm/dashboards/deals" },
         { name: "Tasks", path: "/crm/dashboards/tasks" },
+        { name: "Revenue & Forecast", path: "/crm/dashboards/revenue" },
+        { name: "Team Performance", path: "/crm/dashboards/team" },
       ],
     },
+    { type: "label", name: "CHANNEL REPORTS" },
+    { name: "Quotes", path: "/crm/dashboards/quotes", icon: FileSignature },
+    { name: "Helpdesk", path: "/crm/dashboards/helpdesk", icon: MessageSquare },
+    { name: "Live Chat", path: "/crm/dashboards/live-chat", icon: MessageCircle },
+    { name: "Campaigns", path: "/crm/dashboards/campaigns", icon: Megaphone },
+    { name: "Website Visitors", path: "/crm/dashboards/visitors", icon: Eye },
+    { name: "Lead Capture", path: "/crm/dashboards/lead-capture", icon: LayoutList },
+    { type: "label", name: "INSIGHTS" },
     { name: "Insights", path: "/crm/insights", icon: BarChart3 },
     { name: "Pulse", path: "/crm/pulse", icon: Radio, badge: "BETA" },
   ],
@@ -142,14 +159,8 @@ const crmModules = {
   ],
 };
 
-function getInitials(name) {
-  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
 export function CrmSidebar() {
+  const { canOpen } = useTenantCapabilities();
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, status: authStatus } = useSession();
@@ -161,9 +172,7 @@ export function CrmSidebar() {
       .filter((i) => i.subItems)
       .map((i) => i.path),
   );
-  const [accountOpen, setAccountOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
   const { resolvedTheme } = useTheme();
   const { toggleTheme } = useThemeTransition();
   const isDark = resolvedTheme === "dark";
@@ -239,14 +248,26 @@ export function CrmSidebar() {
   };
   const isFeatureVisible = (item) => {
     if (!item.path) return true;
+    if (!item.subItems && !canOpen(item.path)) return false;
     const hit = Object.entries(FEATURE_PATHS).find(([, p]) => item.path === p);
     if (!hit) return true;
     return featureFlags[hit[0]] !== false;
   };
 
-  const currentMenu = (crmModules[activeModule] || crmModules.crm).filter(
-    (item) => item.type === "label" || isFeatureVisible(item),
-  );
+  // A group keeps the pages the customer has; a heading with nothing under it goes.
+  const currentMenu = (crmModules[activeModule] || crmModules.crm)
+    .map((item) =>
+      item.subItems
+        ? { ...item, subItems: item.subItems.filter((s) => canOpen(s.path)) }
+        : item,
+    )
+    .filter((item) =>
+      item.subItems ? item.subItems.length > 0 : isFeatureVisible(item),
+    )
+    .filter(
+      (item, i, list) =>
+        item.type !== "label" || (list[i + 1] && list[i + 1].type !== "label"),
+    );
 
   return (
     <div className="flex shrink-0 h-screen bg-white dark:bg-[#0f0f11] transition-all duration-300 border-r border-[#e5e7eb] dark:border-[#2a2b2e] z-50">
@@ -314,7 +335,9 @@ export function CrmSidebar() {
                     path: "/crm/activities?new=1",
                     icon: CheckSquare,
                   },
-                ].map((item) => (
+                ]
+                  .filter((item) => canOpen(item.path))
+                  .map((item) => (
                   <button
                     key={item.name}
                     type="button"
@@ -343,6 +366,7 @@ export function CrmSidebar() {
           {[
             {
               key: "leads",
+              home: "/crm/leads/inbox",
               label: "Leads",
               icon: Inbox,
               active: activeModule === "leads",
@@ -353,6 +377,7 @@ export function CrmSidebar() {
             },
             {
               key: "deals",
+              home: "/crm/deals",
               label: "Deals",
               icon: Target,
               active: activeModule === "deals",
@@ -393,7 +418,9 @@ export function CrmSidebar() {
                   },
                 ]
               : []),
-          ].map((item) => {
+          ]
+            .filter((item) => !item.home || canOpen(item.home))
+            .map((item) => {
             const Icon = item.icon;
             return (
               <div
@@ -497,75 +524,19 @@ export function CrmSidebar() {
             </div>
           </div>
 
-          <div className="relative group mt-1 w-full flex justify-center">
-            <button
-              type="button"
-              onClick={() => setAccountOpen((v) => !v)}
-              aria-label="Account"
-              className="w-9 h-9 rounded-full overflow-hidden bg-[#248259]/15 dark:bg-emerald-500/20 border border-[#248259]/30 dark:border-emerald-500/40 text-[#248259] dark:text-emerald-300 font-semibold text-[12px] flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-[#248259]/30 transition-all"
-              title={session?.user?.name || session?.user?.email || "Account"}
-            >
-              {session?.user?.image && !avatarError ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                // biome-ignore lint/performance/noImgElement: tiny external avatar, next/image overkill
-                <img
-                  src={session.user.image}
-                  alt=""
-                  onError={() => setAvatarError(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                getInitials(
-                  session?.user?.name || session?.user?.email || "?",
-                )
-              )}
-            </button>
-            <div className="pointer-events-none absolute left-full ml-2 bottom-0 px-2.5 py-1 bg-slate-800 dark:bg-[#1a1b1e] text-white dark:text-[#f3f4f6] text-[11px] font-medium rounded opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap shadow-md z-50 border border-transparent dark:border-[#2e3035]">
-              {session?.user?.name || session?.user?.email || "Account"}
-            </div>
-
-            {accountOpen && (
-              <>
+          <div className="mt-1 flex w-full justify-center">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  aria-label="Close account menu"
-                  className="fixed inset-0 z-40 cursor-default bg-transparent"
-                  onClick={() => setAccountOpen(false)}
-                />
-                <div className="absolute left-full ml-2 bottom-0 z-50 w-60 rounded-xl border border-slate-200 dark:border-[#2e3035] bg-white dark:bg-[#1a1b1e] shadow-xl p-2">
-                  <div className="px-3 py-2 border-b border-slate-100 dark:border-[#2e3035] mb-1">
-                    <p className="text-[13px] font-semibold text-slate-900 dark:text-white truncate">
-                      {session?.user?.name || "Signed in"}
-                    </p>
-                    {session?.user?.email && (
-                      <p className="text-[11.5px] text-slate-500 dark:text-slate-400 truncate">
-                        {session?.user?.email}
-                      </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountOpen(false);
-                      router.push("/crm/settings");
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-[13px] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#222428] transition-colors"
-                  >
-                    CRM settings
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountOpen(false);
-                      handleAppLogout(session);
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg text-[13px] text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
-                  >
-                    Sign out
-                  </button>
-                </div>
-              </>
-            )}
+                  aria-label="Your account and workspaces"
+                  className="cursor-pointer rounded-full outline-none ring-offset-2 ring-offset-background transition-shadow hover:ring-2 hover:ring-[#6a2ff0]/50 focus-visible:ring-2 focus-visible:ring-[#6a2ff0] data-[state=open]:ring-2 data-[state=open]:ring-[#6a2ff0]"
+                >
+                  <AccountFace className="size-9 text-xs" />
+                </button>
+              </DropdownMenuTrigger>
+              <AccountMenuContent side="right" sideOffset={14} />
+            </DropdownMenu>
           </div>
         </div>
       </div>

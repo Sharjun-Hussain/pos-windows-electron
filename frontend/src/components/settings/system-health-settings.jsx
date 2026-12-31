@@ -1,16 +1,14 @@
-﻿"use client";
+"use client";
 
 import {
   Activity,
   AlertCircle,
-  ArrowUpCircle,
   CheckCircle2,
   Cpu,
   Database,
   HardDrive,
   Info,
   Layers,
-  Lock,
   MemoryStick,
   RefreshCw,
   Search,
@@ -18,6 +16,7 @@ import {
   ShieldCheck,
   Trash2,
   Wifi,
+  X,
   XCircle,
   Zap,
 } from "lucide-react";
@@ -41,56 +40,165 @@ import { Input } from "@/components/ui/input";
 import { format } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import {
-  fieldLabelCls,
-  hintCls,
-  inputCls,
-  SectionHeading,
+  FeatureLockedCard,
   SettingsCard,
-  sectionHeadingCls,
-  settingsCardCls,
 } from "./settings-primitives";
 
-function HudCard({ icon: Icon, color, label, value, sub, rightElement }) {
-  const gradients = {
-    emerald: "from-emerald-500 to-teal-400",
-    blue: "from-blue-500 to-indigo-400",
-    violet: "from-violet-500 to-purple-400",
-    amber: "from-amber-500 to-orange-400",
-    rose: "from-rose-500 to-pink-400",
-    cyan: "from-cyan-500 to-sky-400",
-    slate: "from-gray-500 to-gray-400",
-  };
+const TONE_CLS = {
+  emerald:
+    "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  blue: "border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  cyan: "border-cyan-500/20 bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
+  violet:
+    "border-violet-500/20 bg-violet-500/10 text-violet-700 dark:text-violet-400",
+  amber:
+    "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  rose: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400",
+  slate: "border-border bg-muted text-muted-foreground",
+};
+
+const BAR_CLS = {
+  emerald: "bg-emerald-500",
+  blue: "bg-blue-500",
+  cyan: "bg-cyan-500",
+  violet: "bg-violet-500",
+  amber: "bg-amber-500",
+  rose: "bg-rose-500",
+  slate: "bg-slate-400 dark:bg-slate-500",
+};
+
+function MetricCard({
+  icon: Icon,
+  tone = "slate",
+  label,
+  value,
+  sub,
+  badge,
+  progress,
+}) {
+  const pct =
+    typeof progress === "number"
+      ? Math.max(0, Math.min(100, Math.round(progress)))
+      : null;
+
   return (
     <div
       className={cn(
-        settingsCardCls,
-        "p-4 sm:p-5 flex items-center justify-between gap-4",
+        "flex flex-col justify-between gap-2 rounded-xl border border-border/80 bg-card p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:shadow-none",
       )}
     >
-      <div className="flex items-center gap-4 min-w-0">
-        <div
-          className={`p-3 rounded-lg bg-linear-to-br ${gradients[color]} text-white shrink-0`}
-        >
-          <Icon className="w-5 h-5 shadow-sm" />
-        </div>
-        <div className="flex flex-col min-w-0">
-          <p className={cn(sectionHeadingCls, "truncate")}>{label}</p>
-          <h3 className="text-2xl font-semibold text-foreground capitalize truncate">
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {label}
+            </span>
+            {badge}
+          </div>
+          <p className="mt-1 truncate text-[19px] font-bold leading-tight tracking-tight text-foreground capitalize tabular-nums">
             {value ?? "—"}
-          </h3>
-          {sub && <p className={cn(hintCls, "mt-0.5 truncate")}>{sub}</p>}
+          </p>
         </div>
+        <span
+          className={cn(
+            "flex size-8 shrink-0 items-center justify-center rounded-lg border",
+            TONE_CLS[tone] || TONE_CLS.slate,
+          )}
+        >
+          <Icon className="size-4" aria-hidden="true" />
+        </span>
       </div>
-      {rightElement && <div className="shrink-0">{rightElement}</div>}
+      {(pct !== null || sub) && (
+        <div className="space-y-1">
+          {pct !== null && (
+            <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-500",
+                  BAR_CLS[tone] || BAR_CLS.slate,
+                )}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          )}
+          {sub && (
+            <p className="truncate text-[11px] font-medium text-muted-foreground tabular-nums">
+              {sub}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-export function SystemHealthSettings() {
-  const [telemetryRange, setTelemetryRange] = useState(60); // minutes: 60 (1h), 720 (12h), 1440 (24h)
+function TelemetryTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  let formattedTime = label;
+  try {
+    formattedTime = format(new Date(label), "PPpp");
+  } catch {
+    // keep raw label
+  }
+  return (
+    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[11.5px] text-popover-foreground shadow-md">
+      <p className="mb-1 font-medium text-muted-foreground">{formattedTime}</p>
+      <div className="space-y-0.5">
+        {payload.map((entry) => (
+          <div
+            key={entry.dataKey}
+            className="flex items-center justify-between gap-4"
+          >
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <span
+                className="size-2 rounded-full"
+                style={{ backgroundColor: entry.color }}
+              />
+              {entry.name}
+            </span>
+            <span className="font-semibold text-foreground tabular-nums">
+              {typeof entry.value === "number"
+                ? entry.value.toLocaleString(undefined, {
+                    maximumFractionDigits: 2,
+                  })
+                : entry.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ChartTile({ title, note, children }) {
+  return (
+    <div className="rounded-xl border border-border/70 bg-background/60 p-3.5 dark:bg-muted/20">
+      <div className="mb-2.5 flex items-baseline justify-between gap-2">
+        <p className="text-[12.5px] font-semibold text-foreground">{title}</p>
+        {note && (
+          <span className="text-[10.5px] font-medium text-muted-foreground">
+            {note}
+          </span>
+        )}
+      </div>
+      <div className="h-[190px] w-full">{children}</div>
+    </div>
+  );
+}
+
+const CHART_GROUPS = [
+  { id: "all", label: "All" },
+  { id: "infra", label: "Infrastructure" },
+  { id: "app", label: "Node & DB" },
+  { id: "traffic", label: "Traffic" },
+];
+
+export function SystemHealthSettings({ platform = false }) {
+  const [telemetryRange, setTelemetryRange] = useState(60); // 60 (1h), 720 (12h), 1440 (24h)
+  const [chartGroup, setChartGroup] = useState("all");
 
   const { business, isLoading: isSettingsLoading } = useAppSettings();
-  const isEssential = business?.subscription_tier === "Essential";
+  const isEssential = !platform && business?.subscription_tier === "Essential";
 
   const {
     useMaintenanceStats,
@@ -98,7 +206,13 @@ export function SystemHealthSettings() {
     purgeCache,
     useTelemetryHistory,
   } = useSettings();
-  const { data: response, isLoading, error } = useMaintenanceStats();
+  const {
+    data: response,
+    isLoading,
+    error,
+    mutate,
+    isValidating,
+  } = useMaintenanceStats();
   const { data: telemetryResponse } = useTelemetryHistory(telemetryRange);
 
   const [isOptimizing, setIsOptimizing] = useState(false);
@@ -108,9 +222,7 @@ export function SystemHealthSettings() {
 
   const stats = response?.data || null;
   const telemetry = telemetryResponse?.data || [];
-  // MySQL `Slow_queries` is a lifetime counter, so plotting the raw value draws a
-  // flat line that never comes down. Derive the per-sample growth so the chart
-  // reflects current slow-query activity instead of the total since boot.
+  // MySQL `Slow_queries` is a lifetime counter; derive per-sample growth.
   const telemetryChart = useMemo(
     () =>
       telemetry.map((point, index) => {
@@ -119,18 +231,25 @@ export function SystemHealthSettings() {
         const currentSlow = Number(point.slowQueries);
         const slowQueriesDelta =
           prev && Number.isFinite(prevSlow) && Number.isFinite(currentSlow)
-            ? Math.max(0, currentSlow - prevSlow) // clamp counter resets
+            ? Math.max(0, currentSlow - prevSlow)
             : 0;
         return { ...point, slowQueriesDelta };
       }),
     [telemetry],
   );
-  // At 30s sampling a 24h range is ~2,880 points — dots become visual noise.
   const showDots = telemetry.length <= 120;
   const system = stats?.system || {};
   const db = system?.db || {};
   const cache = system?.cache || {};
   const dbData = stats?.database || {};
+
+  const ramUsed = system?.system?.ram?.used || 0;
+  const ramTotal = system?.system?.ram?.total || 0;
+  const ramPct = ramTotal > 0 ? Math.round((ramUsed / ramTotal) * 100) : null;
+  const swapUsed = system?.system?.swap?.used || 0;
+  const swapTotal = system?.system?.swap?.total || 0;
+  const swapPct =
+    swapTotal > 0 ? Math.round((swapUsed / swapTotal) * 100) : null;
 
   const handleOptimize = async () => {
     setIsOptimizing(true);
@@ -141,6 +260,7 @@ export function SystemHealthSettings() {
       toast.success(
         `Optimized ${res.data?.optimizedCount} tables successfully!`,
       );
+      mutate?.();
     } else {
       toast.error(res.error || "Database optimization failed");
       setOptimizeLog([{ table: "System", status: "failed", note: res.error }]);
@@ -155,6 +275,7 @@ export function SystemHealthSettings() {
       toast.success(
         `Cache flushed — freed ${res.data?.before?.memoryUsed || "unknown"}`,
       );
+      mutate?.();
     } else {
       toast.error(res.error || "Cache purge failed");
     }
@@ -169,347 +290,437 @@ export function SystemHealthSettings() {
     return `${parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
   };
 
-  const filteredTables = (dbData?.tables || []).filter((t) =>
-    t.name?.toLowerCase().includes(searchTerm.toLowerCase()),
+  const filteredTables = useMemo(
+    () =>
+      (dbData?.tables || []).filter((t) =>
+        t.name?.toLowerCase().includes(searchTerm.toLowerCase()),
+      ),
+    [dbData?.tables, searchTerm],
   );
 
   // --- Error State ---
   if (error)
     return (
-      <div className="flex flex-col items-center justify-center p-12 gap-3 text-center">
-        <AlertCircle className="w-8 h-8 text-rose-500" />
-        <p className="text-sm font-medium text-gray-900 dark:text-white">
+      <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-card p-10 text-center">
+        <span className="mb-3 flex size-10 items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400">
+          <AlertCircle className="size-5" />
+        </span>
+        <p className="text-[14px] font-semibold text-foreground">
           Failed to load health data
         </p>
-        <p className={cn(hintCls, "max-w-sm")}>
+        <p className="mt-1 max-w-sm text-[12px] text-muted-foreground">
           {error.message ||
             "Could not connect to the maintenance API. Check that the backend is running and you have permission."}
         </p>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-4 h-8 gap-1.5"
+          onClick={() => mutate?.()}
+        >
+          <RefreshCw className="size-3.5" /> Retry
+        </Button>
       </div>
     );
 
   // --- Loading State ---
   if (isLoading || isSettingsLoading)
     return (
-      <div className="flex flex-col items-center justify-center p-12 gap-3">
-        <RefreshCw className="w-8 h-8 animate-spin text-emerald-500/50" />
-        <p className="text-[13px] font-medium text-gray-500 dark:text-gray-400">
-          Scanning system health...
-        </p>
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {["a", "b", "c", "d", "e", "f"].map((k) => (
+            <div
+              key={k}
+              className="h-[92px] animate-skeleton-shimmer rounded-xl border border-border/50 bg-muted/60"
+            />
+          ))}
+        </div>
+        <div className="h-[260px] animate-skeleton-shimmer rounded-xl border border-border/50 bg-muted/60" />
       </div>
     );
 
   if (isEssential) {
     return (
-      <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        {/* Feature Status Banner */}
-        <SettingsCard
-          className="border-amber-200 bg-amber-50/20 mb-6"
-          bodyClassName="p-0"
-        >
-          <div className="h-1 bg-amber-500 w-full" />
-          <div className="p-8 flex flex-col items-center text-center space-y-4">
-            <div className="p-3 bg-amber-100 rounded-full">
-              <Lock className="w-6 h-6 text-amber-600" />
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-lg font-semibold text-gray-900 leading-tight">
-                Maintenance Suite Restricted
-              </h2>
-              <p className={cn(hintCls, "max-w-sm mx-auto leading-relaxed")}>
-                Your organization is on the{" "}
-                <span className="font-semibold text-amber-700 underline decoration-amber-300">
-                  Essential Plan
-                </span>
-                . Deep database optimization and real-time telemetry are
-                available on higher-tier plans.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-xl pt-2">
-              <div
-                className={cn(
-                  settingsCardCls,
-                  "p-4 flex items-start gap-3 text-left",
-                )}
-              >
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-[12.5px] font-semibold text-gray-900 leading-none">
-                    Professional
-                  </div>
-                  <p className={cn(hintCls, "mt-1.5 leading-tight")}>
-                    Database table analysis and basic performance metrics
-                    enabled.
-                  </p>
-                </div>
-              </div>
-              <div
-                className={cn(
-                  settingsCardCls,
-                  "p-4 flex items-start gap-3 text-left",
-                )}
-              >
-                <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="text-[12.5px] font-semibold text-gray-900 leading-none">
-                    Enterprise
-                  </div>
-                  <p className={cn(hintCls, "mt-1.5 leading-tight")}>
-                    Full telemetry dashboard, real-time query analysis, and
-                    cache purging.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4">
-              <Button
-                size="sm"
-                className="h-10 px-6 rounded-md bg-amber-600 hover:bg-amber-700 text-white shadow-lg shadow-amber-600/20 text-[13px] font-semibold transition-all active:scale-95"
-                onClick={() =>
-                  (window.location.href = "/settings?tab=subscription")
-                }
-              >
-                <ArrowUpCircle className="w-4 h-4 mr-2" /> Upgrade Plan
-              </Button>
-            </div>
-          </div>
-        </SettingsCard>
-
-        {/* Blurred/Disabled Background Preview */}
-        <div className="opacity-40 grayscale pointer-events-none select-none space-y-4 filter blur-[1px]">
-          <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className={cn(settingsCardCls, "h-24")} />
-            ))}
-          </div>
-          <div className={cn(settingsCardCls, "h-64")} />
-        </div>
+      <div className="py-6 sm:py-10 animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <FeatureLockedCard
+          title="Monitor system health & telemetry"
+          description="Unlock deep database diagnostics, real-time infrastructure metrics, query analysis, and Redis cache management."
+          currentPlan="Essential Plan"
+          requiredPlan="Professional & Enterprise"
+          highlights={[
+            "CPU, memory & disk metrics",
+            "Database table diagnostics",
+            "Real-time traffic charts",
+            "One-click cache purging",
+          ]}
+          tiers={[
+            {
+              name: "Professional",
+              description:
+                "Database table analysis and basic performance metrics enabled.",
+            },
+            {
+              name: "Enterprise",
+              badge: "Full suite",
+              description:
+                "Full telemetry dashboard, real-time query analysis, and cache purging.",
+            },
+          ]}
+        />
       </div>
     );
   }
 
-  return (
-    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* === ROW 0: Maintenance Config === */}
+  const healthy = system.status === "healthy";
+  const redisOnline = cache.status === "online";
+  const showInfra = chartGroup === "all" || chartGroup === "infra";
+  const showApp = chartGroup === "all" || chartGroup === "app";
+  const showTraffic = chartGroup === "all" || chartGroup === "traffic";
 
-      {/* === ROW 1: System HUD === */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-cols-3 gap-4">
-        <HudCard
+  return (
+    <div className="space-y-3.5 animate-in fade-in duration-300">
+      {/* === Quick Ops Bar === */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-card px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 text-[12px]">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-semibold",
+              healthy
+                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                : "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-400",
+            )}
+          >
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                healthy ? "bg-emerald-500" : "bg-rose-500",
+              )}
+            />
+            {healthy ? "All systems operational" : "System degraded"}
+          </span>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-medium",
+              redisOnline
+                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                : "border-border bg-muted text-muted-foreground",
+            )}
+          >
+            Redis: {redisOnline ? "Online" : "Offline"}
+          </span>
+          {db.version && (
+            <span className="hidden rounded-md bg-muted px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground sm:inline">
+              {db.version}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => mutate?.()}
+            disabled={isValidating}
+            className="h-8 gap-1.5 rounded-lg border-border bg-background text-[12px]"
+          >
+            <RefreshCw
+              className={cn("size-3.5", isValidating && "animate-spin")}
+            />
+            Refresh
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleOptimize}
+            disabled={isOptimizing}
+            className="h-8 gap-1.5 rounded-lg border-emerald-500/30 bg-emerald-500/10 text-[12px] font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400"
+          >
+            {isOptimizing ? (
+              <RefreshCw className="size-3.5 animate-spin" />
+            ) : (
+              <Database className="size-3.5" />
+            )}
+            Optimize DB
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handlePurgeCache}
+            disabled={isPurging || !redisOnline}
+            className="h-8 gap-1.5 rounded-lg border-amber-500/30 bg-amber-500/10 text-[12px] font-semibold text-amber-700 hover:bg-amber-500/15 disabled:opacity-50 dark:text-amber-400"
+          >
+            {isPurging ? (
+              <RefreshCw className="size-3.5 animate-spin" />
+            ) : (
+              <Trash2 className="size-3.5" />
+            )}
+            Purge Cache
+          </Button>
+        </div>
+      </div>
+
+      {/* === Maintenance Activity Log (if run) === */}
+      {optimizeLog && (
+        <SettingsCard
+          title="Database Optimization Log"
+          description={`${optimizeLog.filter((r) => r.status === "success").length} succeeded · ${optimizeLog.filter((r) => r.status === "failed").length} failed`}
+          icon={Database}
+          action={
+            <button
+              type="button"
+              onClick={() => setOptimizeLog(null)}
+              aria-label="Dismiss log"
+              className="flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          }
+          bodyClassName="max-h-48 overflow-y-auto p-0 scrollbar-thin"
+        >
+          {optimizeLog.map((entry, i) => (
+            <div
+              key={`${entry.table}-${i}`}
+              className="flex items-center gap-3 border-b border-border/50 px-4 py-2 text-[12px] last:border-0"
+            >
+              {entry.status === "success" ? (
+                <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <XCircle className="size-3.5 shrink-0 text-rose-600 dark:text-rose-400" />
+              )}
+              <span className="flex-1 truncate font-mono text-[11.5px] font-medium text-foreground">
+                {entry.table}
+              </span>
+              <span
+                className={cn(
+                  "text-[11px]",
+                  entry.status === "failed"
+                    ? "text-rose-600 dark:text-rose-400"
+                    : "text-muted-foreground",
+                )}
+              >
+                {entry.note || entry.status}
+              </span>
+            </div>
+          ))}
+        </SettingsCard>
+      )}
+
+      {/* === Primary Core Metrics (6 compact tiles) === */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <MetricCard
           icon={ShieldCheck}
-          color="emerald"
+          tone={healthy ? "emerald" : "rose"}
           label="DB Status"
-          value={system.status === "healthy" ? "Healthy" : "Unstable"}
+          value={healthy ? "Healthy" : "Unstable"}
+          sub={`Uptime ${Math.floor((db.dbUptime || 0) / 3600)}h`}
         />
-        <HudCard
+        <MetricCard
           icon={Activity}
-          color="blue"
-          label="Uptime"
+          tone="blue"
+          label="App Uptime"
           value={system.uptime}
+          sub="Node.js process runtime"
         />
-        <HudCard
+        <MetricCard
           icon={Wifi}
-          color="cyan"
-          label="Connections"
+          tone="cyan"
+          label="DB Connections"
           value={`${db.threadsConnected ?? "—"} active`}
+          sub="Current open threads"
         />
-        <HudCard
+        <MetricCard
           icon={Zap}
-          color="rose"
+          tone={Number(db.slowQueries) > 0 ? "rose" : "emerald"}
           label="Slow Queries"
           value={db.slowQueries ?? "—"}
-          sub={`${db.totalQueries?.toLocaleString() ?? "—"} total`}
+          sub={`${db.totalQueries?.toLocaleString() ?? "—"} total queries`}
         />
-        <HudCard
+        <MetricCard
           icon={HardDrive}
-          color="violet"
-          label="DB Size"
+          tone="violet"
+          label="Database Size"
           value={formatSize(
             (dbData?.summary?.totalData || 0) +
               (dbData?.summary?.totalIndex || 0),
           )}
+          sub={`Data ${formatSize(dbData?.summary?.totalData || 0)} · Index ${formatSize(dbData?.summary?.totalIndex || 0)}`}
         />
-        <HudCard
+        <MetricCard
           icon={MemoryStick}
-          color="amber"
+          tone="amber"
           label="App Memory"
           value={system.memory?.heapUsed}
-          sub={`RSS ${system.memory?.rss}`}
+          sub={`RSS ${system.memory?.rss || "—"}`}
         />
       </div>
 
-      {/* === ROW 2: Cache HUD === */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <HudCard
+      {/* === Host & Cache Strip (5 compact tiles) === */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <MetricCard
           icon={Server}
-          color={cache.status === "online" ? "emerald" : "slate"}
-          label="Redis Status"
+          tone={redisOnline ? "emerald" : "slate"}
+          label="Redis Cache"
           value={cache.status || "offline"}
-          rightElement={
-            <Badge
-              variant="outline"
-              className={`text-[10px] px-2 py-0.5 ${cache.status === "online" ? "border-emerald-200/60 text-emerald-700 bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-400 dark:bg-emerald-500/10" : "border-gray-200/80 text-gray-500 bg-gray-50 dark:border-white/[0.08] dark:bg-white/[0.03]"}`}
-            >
-              {cache.status === "online" ? "Connected" : "Offline"}
-            </Badge>
+          sub={
+            redisOnline
+              ? `${cache.memoryUsed || "0 B"} · ${cache.keyCount ?? 0} keys`
+              : "Start Redis for caching"
           }
         />
-        <HudCard
-          icon={Database}
-          color="cyan"
-          label="Cache Memory"
-          value={cache.memoryUsed || "—"}
-          sub={`${cache.keyCount ?? 0} keys stored`}
-        />
-        <HudCard
-          icon={Wifi}
-          color="violet"
-          label="DB Engine"
-          value={db.version || "—"}
-          sub={`Uptime ${Math.floor((db.dbUptime || 0) / 3600)}h`}
-        />
-      </div>
-
-      {/* === ROW 2.1: System Detailed HUD === */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        <HudCard
+        <MetricCard
           icon={Cpu}
-          color="rose"
-          label="System CPU"
+          tone="rose"
+          label="CPU Load"
           value={
-            system?.system?.load ? `${system.system.load[0].toFixed(2)}` : "N/A"
+            system?.system?.load ? system.system.load[0].toFixed(2) : "N/A"
           }
-          sub={system?.system?.load ? "1m Load Avg" : "Unavailable on this OS"}
+          sub={system?.system?.load ? "1-minute load avg" : "OS unavailable"}
         />
-        <HudCard
+        <MetricCard
           icon={MemoryStick}
-          color="blue"
+          tone="blue"
           label="System RAM"
-          value={formatSize(system?.system?.ram?.used || 0)}
-          sub={`${Math.round(((system?.system?.ram?.used || 0) / (system?.system?.ram?.total || 1)) * 100)}% Used`}
-        />
-        <HudCard
-          icon={Layers}
-          color="amber"
-          label="Swap Memory"
-          value={
-            system?.system?.swap
-              ? formatSize(system.system.swap.used || 0)
-              : "N/A"
+          value={ramTotal ? formatSize(ramUsed) : "N/A"}
+          sub={
+            ramPct !== null
+              ? `${ramPct}% of ${formatSize(ramTotal)}`
+              : "OS unavailable"
           }
+          progress={ramPct}
+        />
+        <MetricCard
+          icon={Layers}
+          tone="amber"
+          label="Swap Memory"
+          value={system?.system?.swap ? formatSize(swapUsed) : "N/A"}
           sub={
             system?.system?.swap
-              ? `${formatSize(system.system.swap.total || 0)} Total`
-              : "Unavailable on this OS"
+              ? `${formatSize(swapTotal)} total`
+              : "OS unavailable"
           }
+          progress={swapPct}
         />
-        <HudCard
+        <MetricCard
           icon={Activity}
-          color="cyan"
-          label="I/O Wait"
+          tone="cyan"
+          label="Disk I/O Wait"
           value={
             system?.system?.io == null
               ? "N/A"
               : `${system.system.io.toFixed(1)}%`
           }
           sub={
-            system?.system?.io == null
-              ? "Unavailable on this OS"
-              : "Disk Utilization"
+            system?.system?.io == null ? "OS unavailable" : "Disk utilization"
+          }
+          progress={
+            system?.system?.io == null ? undefined : Number(system.system.io)
           }
         />
       </div>
 
-      {/* === ROW 2.5: Telemetry Charts === */}
+      {/* === Real-Time Telemetry Charts === */}
       <SettingsCard
         title="Real-Time Performance Telemetry"
-        description="Historical load, connection traffic, and query saturation"
+        description="Historical CPU, memory, database saturation, and request throughput"
+        icon={Activity}
+        className="rounded-xl border-border/80"
         action={
-          <div className="flex bg-gray-100 dark:bg-white/[0.05] rounded-md p-1">
-            <button
-              onClick={() => setTelemetryRange(60)}
-              className={`px-3 py-1 text-[11px] font-medium rounded-md transition-all ${telemetryRange === 60 ? "bg-white dark:bg-white/[0.07] shadow-sm text-gray-900 dark:text-gray-100" : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"}`}
-            >
-              1h
-            </button>
-            <button
-              onClick={() => setTelemetryRange(720)}
-              className={`px-3 py-1 text-[11px] font-medium rounded-md transition-all ${telemetryRange === 720 ? "bg-white dark:bg-white/[0.07] shadow-sm text-gray-900 dark:text-gray-100" : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"}`}
-            >
-              12h
-            </button>
-            <button
-              onClick={() => setTelemetryRange(1440)}
-              className={`px-3 py-1 text-[11px] font-medium rounded-md transition-all ${telemetryRange === 1440 ? "bg-white dark:bg-white/[0.07] shadow-sm text-gray-900 dark:text-gray-100" : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"}`}
-            >
-              24h
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5 text-[11px] font-semibold">
+              {CHART_GROUPS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setChartGroup(g.id)}
+                  className={cn(
+                    "cursor-pointer rounded-md px-2 py-1 transition-colors",
+                    chartGroup === g.id
+                      ? "bg-background text-emerald-700 shadow-xs dark:text-emerald-400"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+            <div className="inline-flex rounded-lg border border-border/70 bg-muted/50 p-0.5 text-[11px] font-semibold">
+              {[
+                [60, "1h"],
+                [720, "12h"],
+                [1440, "24h"],
+              ].map(([mins, label]) => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => setTelemetryRange(mins)}
+                  className={cn(
+                    "cursor-pointer rounded-md px-2.5 py-1 transition-colors",
+                    telemetryRange === mins
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         }
+        bodyClassName="p-3.5"
       >
         {telemetry.length === 0 ? (
-          <div className="h-48 flex flex-col gap-1.5 items-center justify-center border border-dashed border-gray-200/80 dark:border-white/[0.08] rounded-md text-center px-6">
-            {cache.status === "online" ? (
-              <p className={hintCls}>
-                Collecting telemetry — charts appear after the first 30s
-                sample...
+          <div className="flex h-44 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border px-6 text-center">
+            {redisOnline ? (
+              <p className="text-[12.5px] text-muted-foreground">
+                Collecting telemetry — charts appear after the first 30s sample…
               </p>
             ) : (
               <>
-                <p className={fieldLabelCls}>
+                <p className="text-[13px] font-semibold text-foreground">
                   Telemetry unavailable — Redis is offline
                 </p>
-                <p className={hintCls}>
-                  Start Redis to enable performance charts and cache purge.
+                <p className="text-[12px] text-muted-foreground">
+                  Start Redis to enable historical performance charts and cache
+                  purging.
                 </p>
               </>
             )}
           </div>
         ) : (
-          <div className="space-y-12">
-            {/* --- Group A: System Resources --- */}
-            <div>
-              <div className="flex items-center gap-2 mb-6">
-                <Server className="w-4 h-4 text-gray-400 dark:text-gray-500" />
-                <SectionHeading>System Infrastructure Metrics</SectionHeading>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="h-56">
-                  <p className={cn(fieldLabelCls, "mb-4")}>
-                    CPU & IO Utilization
-                  </p>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {showInfra && (
+              <>
+                <ChartTile title="CPU & I/O Utilization" note="1m load / IO %">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
                       data={telemetry}
-                      margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
+                      margin={{ top: 4, right: 6, left: -22, bottom: 0 }}
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
                         vertical={false}
-                        stroke="rgba(200,200,200,0.1)"
+                        stroke="var(--border)"
                       />
                       <XAxis
                         dataKey="timestamp"
                         tickFormatter={(v) => format(new Date(v), "HH:mm")}
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                         minTickGap={30}
                       />
                       <YAxis
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
-                      <RechartsTooltip
-                        contentStyle={{
-                          borderRadius: "8px",
-                          border: "none",
-                          boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                        }}
-                        labelFormatter={(v) => format(new Date(v), "PPpp")}
-                      />
+                      <RechartsTooltip content={<TelemetryTooltip />} />
                       <Legend wrapperStyle={{ fontSize: "11px" }} />
                       <Line
                         type="monotone"
@@ -531,42 +742,39 @@ export function SystemHealthSettings() {
                       />
                     </LineChart>
                   </ResponsiveContainer>
-                </div>
-                <div className="h-56">
-                  <p className={cn(fieldLabelCls, "mb-4")}>
-                    Total System Memory (MB)
-                  </p>
+                </ChartTile>
+
+                <ChartTile title="System Memory" note="MB">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
                       data={telemetry}
-                      margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
+                      margin={{ top: 4, right: 6, left: -22, bottom: 0 }}
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
                         vertical={false}
-                        stroke="rgba(200,200,200,0.1)"
+                        stroke="var(--border)"
                       />
                       <XAxis
                         dataKey="timestamp"
                         tickFormatter={(v) => format(new Date(v), "HH:mm")}
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                         minTickGap={30}
                       />
                       <YAxis
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
-                      <RechartsTooltip
-                        contentStyle={{
-                          borderRadius: "8px",
-                          border: "none",
-                          boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                        }}
-                        labelFormatter={(v) => format(new Date(v), "PPpp")}
-                      />
+                      <RechartsTooltip content={<TelemetryTooltip />} />
                       <Legend wrapperStyle={{ fontSize: "11px" }} />
                       <Line
                         type="monotone"
@@ -588,54 +796,43 @@ export function SystemHealthSettings() {
                       />
                     </LineChart>
                   </ResponsiveContainer>
-                </div>
-              </div>
-            </div>
+                </ChartTile>
+              </>
+            )}
 
-            <hr className="border-gray-100 dark:border-white/[0.06]" />
-
-            {/* --- Group B: Application Performance --- */}
-            <div>
-              <div className="flex items-center gap-2 mb-6">
-                <Activity className="w-4 h-4 text-gray-400 dark:text-gray-500" />
-                <SectionHeading>Node.js & Database Analytics</SectionHeading>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="h-56">
-                  <p className={cn(fieldLabelCls, "mb-4")}>
-                    App Memory Saturation (MB)
-                  </p>
+            {showApp && (
+              <>
+                <ChartTile title="Node.js App Memory" note="MB">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
                       data={telemetry}
-                      margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
+                      margin={{ top: 4, right: 6, left: -22, bottom: 0 }}
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
                         vertical={false}
-                        stroke="rgba(200,200,200,0.1)"
+                        stroke="var(--border)"
                       />
                       <XAxis
                         dataKey="timestamp"
                         tickFormatter={(v) => format(new Date(v), "HH:mm")}
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                         minTickGap={30}
                       />
                       <YAxis
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
-                      <RechartsTooltip
-                        contentStyle={{
-                          borderRadius: "8px",
-                          border: "none",
-                          boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                        }}
-                        labelFormatter={(v) => format(new Date(v), "PPpp")}
-                      />
+                      <RechartsTooltip content={<TelemetryTooltip />} />
                       <Legend wrapperStyle={{ fontSize: "11px" }} />
                       <Line
                         type="monotone"
@@ -657,42 +854,39 @@ export function SystemHealthSettings() {
                       />
                     </LineChart>
                   </ResponsiveContainer>
-                </div>
-                <div className="h-56">
-                  <p className={cn(fieldLabelCls, "mb-4")}>
-                    DB Connections &amp; Slow Query Activity
-                  </p>
+                </ChartTile>
+
+                <ChartTile title="DB Connections & Slow Queries" note="per 30s">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
                       data={telemetryChart}
-                      margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
+                      margin={{ top: 4, right: 6, left: -22, bottom: 0 }}
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
                         vertical={false}
-                        stroke="rgba(200,200,200,0.1)"
+                        stroke="var(--border)"
                       />
                       <XAxis
                         dataKey="timestamp"
                         tickFormatter={(v) => format(new Date(v), "HH:mm")}
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                         minTickGap={30}
                       />
                       <YAxis
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
-                      <RechartsTooltip
-                        contentStyle={{
-                          borderRadius: "8px",
-                          border: "none",
-                          boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                        }}
-                        labelFormatter={(v) => format(new Date(v), "PPpp")}
-                      />
+                      <RechartsTooltip content={<TelemetryTooltip />} />
                       <Legend wrapperStyle={{ fontSize: "11px" }} />
                       <Line
                         type="stepAfter"
@@ -714,54 +908,43 @@ export function SystemHealthSettings() {
                       />
                     </LineChart>
                   </ResponsiveContainer>
-                </div>
-              </div>
-            </div>
+                </ChartTile>
+              </>
+            )}
 
-            <hr className="border-gray-100 dark:border-white/[0.06]" />
-
-            {/* --- Group C: Traffic & Throughput Analysis --- */}
-            <div>
-              <div className="flex items-center gap-2 mb-6">
-                <Wifi className="w-4 h-4 text-gray-400 dark:text-gray-500" />
-                <SectionHeading>Traffic & Throughput Analysis</SectionHeading>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="h-56">
-                  <p className={cn(fieldLabelCls, "mb-4")}>
-                    API Request Volume (Hits/30s)
-                  </p>
+            {showTraffic && (
+              <>
+                <ChartTile title="API Request Volume" note="Hits / 30s">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
                       data={telemetry}
-                      margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
+                      margin={{ top: 4, right: 6, left: -22, bottom: 0 }}
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
                         vertical={false}
-                        stroke="rgba(200,200,200,0.1)"
+                        stroke="var(--border)"
                       />
                       <XAxis
                         dataKey="timestamp"
                         tickFormatter={(v) => format(new Date(v), "HH:mm")}
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                         minTickGap={30}
                       />
                       <YAxis
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
-                      <RechartsTooltip
-                        contentStyle={{
-                          borderRadius: "8px",
-                          border: "none",
-                          boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                        }}
-                        labelFormatter={(v) => format(new Date(v), "PPpp")}
-                      />
+                      <RechartsTooltip content={<TelemetryTooltip />} />
                       <Legend wrapperStyle={{ fontSize: "11px" }} />
                       <Line
                         type="monotone"
@@ -774,42 +957,39 @@ export function SystemHealthSettings() {
                       />
                     </LineChart>
                   </ResponsiveContainer>
-                </div>
-                <div className="h-56">
-                  <p className={cn(fieldLabelCls, "mb-4")}>
-                    Network Throughput (KB/30s)
-                  </p>
+                </ChartTile>
+
+                <ChartTile title="Network Throughput" note="KB / 30s">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
                       data={telemetry}
-                      margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
+                      margin={{ top: 4, right: 6, left: -22, bottom: 0 }}
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
                         vertical={false}
-                        stroke="rgba(200,200,200,0.1)"
+                        stroke="var(--border)"
                       />
                       <XAxis
                         dataKey="timestamp"
                         tickFormatter={(v) => format(new Date(v), "HH:mm")}
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                         minTickGap={30}
                       />
                       <YAxis
-                        tick={{ fontSize: 10 }}
+                        tick={{
+                          fontSize: 10.5,
+                          fill: "var(--muted-foreground)",
+                        }}
                         axisLine={false}
                         tickLine={false}
                       />
-                      <RechartsTooltip
-                        contentStyle={{
-                          borderRadius: "8px",
-                          border: "none",
-                          boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                        }}
-                        labelFormatter={(v) => format(new Date(v), "PPpp")}
-                      />
+                      <RechartsTooltip content={<TelemetryTooltip />} />
                       <Legend wrapperStyle={{ fontSize: "11px" }} />
                       <Line
                         type="monotone"
@@ -834,199 +1014,109 @@ export function SystemHealthSettings() {
                         dataKey="httpInRate"
                         name="HTTP In"
                         stroke="#ec4899"
-                        strokeWidth={1}
+                        strokeWidth={1.5}
                         strokeDasharray="5 5"
                         dot={false}
                       />
                     </LineChart>
                   </ResponsiveContainer>
-                </div>
-              </div>
-            </div>
+                </ChartTile>
+              </>
+            )}
           </div>
         )}
       </SettingsCard>
 
-      {/* === ROW 3: Action Buttons === */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Button
-          variant="outline"
-          className="flex-1 h-16 bg-white dark:bg-[#1a1b1e] border-gray-200/80 dark:border-white/[0.07] hover:border-emerald-500 dark:hover:border-emerald-500 transition-all group rounded-md"
-          onClick={handleOptimize}
-          disabled={isOptimizing}
-        >
-          <div className="flex items-center gap-3 w-full px-1">
-            <div className="p-2 bg-emerald-50 dark:bg-emerald-500/10 rounded-md group-hover:bg-emerald-100 transition-colors">
-              {isOptimizing ? (
-                <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />
-              ) : (
-                <Database className="w-4 h-4 text-emerald-600" />
-              )}
-            </div>
-            <div className="text-left">
-              <p className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">
-                Optimize Database
-              </p>
-              <p className={hintCls}>Defragment tables & rebuild indexes</p>
-            </div>
-          </div>
-        </Button>
-
-        <Button
-          variant="outline"
-          className="flex-1 h-16 bg-white dark:bg-[#1a1b1e] border-gray-200/80 dark:border-white/[0.07] hover:border-amber-500 dark:hover:border-amber-500 transition-all group rounded-md"
-          onClick={handlePurgeCache}
-          disabled={isPurging || cache.status !== "online"}
-        >
-          <div className="flex items-center gap-3 w-full px-1">
-            <div className="p-2 bg-amber-50 dark:bg-amber-500/10 rounded-md group-hover:bg-amber-100 transition-colors">
-              {isPurging ? (
-                <RefreshCw className="w-4 h-4 animate-spin text-amber-600" />
-              ) : (
-                <Trash2 className="w-4 h-4 text-amber-600" />
-              )}
-            </div>
-            <div className="text-left">
-              <p className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">
-                Purge Redis Cache
-              </p>
-              <p className={hintCls}>
-                {cache.status === "online"
-                  ? `${cache.keyCount ?? 0} keys · ${cache.memoryUsed ?? "—"} in use`
-                  : "Redis is offline — start it to enable purge"}
-              </p>
-            </div>
-          </div>
-        </Button>
-      </div>
-
-      {/* === ROW 4: Maintenance Activity Log === */}
-      {optimizeLog && (
-        <SettingsCard
-          title="Maintenance Activity Log"
-          description={
-            <>
-              {optimizeLog.filter((r) => r.status === "success").length}{" "}
-              succeeded ·{" "}
-              {optimizeLog.filter((r) => r.status === "failed").length} failed
-            </>
-          }
-          bodyClassName="p-0 max-h-48 overflow-y-auto"
-        >
-          {optimizeLog.map((entry, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-3 px-4 py-2.5 border-b border-gray-100 dark:border-white/[0.06] last:border-0"
-            >
-              {entry.status === "success" ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              ) : (
-                <XCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-              )}
-              <span className="text-xs font-medium text-gray-700 dark:text-gray-300 flex-1">
-                {entry.table}
-              </span>
-              <span
-                className={`text-[11px] ${entry.status === "failed" ? "text-rose-500" : "text-gray-400"}`}
-              >
-                {entry.note || entry.status}
-              </span>
-            </div>
-          ))}
-        </SettingsCard>
-      )}
-
-      {/* === ROW 5: Table Analysis === */}
+      {/* === Table Analysis === */}
       <SettingsCard
         title="Table Analysis"
-        description={
-          <>
-            {dbData?.tables?.length || 0} tables ·{" "}
-            {dbData?.summary?.totalRows?.toLocaleString() || 0} total rows
-          </>
-        }
+        description={`${filteredTables.length} of ${dbData?.tables?.length || 0} tables · ${dbData?.summary?.totalRows?.toLocaleString() || 0} total rows`}
+        icon={Database}
+        className="rounded-xl border-border/80"
         action={
-          <div className="relative w-52">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+          <div className="relative w-48 sm:w-60">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search tables..."
+              placeholder="Search tables…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className={cn(
-                inputCls,
-                "w-full pl-9 focus-visible:ring-emerald-500/30 outline-none",
-              )}
+              className="h-8 rounded-lg border-border bg-background pl-8 pr-7 text-[12.5px]"
             />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                aria-label="Clear table search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3" />
+              </button>
+            )}
           </div>
         }
         bodyClassName="p-0"
       >
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead
-              className={cn(
-                "bg-gray-50/70 dark:bg-white/[0.03] border-b border-gray-100 dark:border-white/[0.06]",
-                sectionHeadingCls,
-              )}
-            >
+        <div className="max-h-[440px] overflow-auto scrollbar-thin">
+          <table className="w-full min-w-[620px] text-left text-[12.5px]">
+            <thead className="sticky top-0 z-10 border-b border-border/70 bg-muted/60 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
               <tr>
-                <th className="px-5 py-3">Table Name</th>
-                <th className="px-5 py-3">Rows</th>
-                <th className="px-5 py-3">Data Size</th>
-                <th className="px-5 py-3">Index Size</th>
-                <th className="px-5 py-3">Engine</th>
-                <th className="px-5 py-3">Last Updated</th>
+                <th className="px-4 py-2.5">Table Name</th>
+                <th className="px-3 py-2.5 text-right">Rows</th>
+                <th className="px-3 py-2.5 text-right">Data Size</th>
+                <th className="px-3 py-2.5">Index Ratio</th>
+                <th className="px-3 py-2.5">Engine</th>
+                <th className="px-4 py-2.5 text-right">Last Updated</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+            <tbody className="divide-y divide-border/50">
               {filteredTables.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className={cn(hintCls, "px-5 py-8 text-center")}
+                    className="px-4 py-10 text-center text-[12.5px] text-muted-foreground"
                   >
-                    No tables found
+                    No tables match your search.
                   </td>
                 </tr>
               ) : (
                 filteredTables.map((table) => (
                   <tr
                     key={table.name}
-                    className="hover:bg-gray-50/50 dark:hover:bg-white/5 transition-colors"
+                    className="transition-colors hover:bg-muted/35"
                   >
-                    <td className="px-5 py-3 text-xs font-medium text-gray-700 dark:text-gray-300">
+                    <td className="px-4 py-2 font-mono text-[12px] font-medium text-foreground">
                       {table.name}
                     </td>
-                    <td className="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">
+                    <td className="px-3 py-2 text-right font-medium text-muted-foreground tabular-nums">
                       {Number(table.rows || 0).toLocaleString()}
                     </td>
-                    <td className="px-5 py-3 text-xs text-emerald-600 dark:text-emerald-400">
+                    <td className="px-3 py-2 text-right font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
                       {formatSize(table.dataSize)}
                     </td>
-                    <td className="px-5 py-3">
+                    <td className="px-3 py-2">
                       <div className="flex items-center gap-2">
-                        <div className="w-16 h-1 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
                           <div
-                            className="h-full bg-blue-400 rounded-full"
+                            className="h-full rounded-full bg-blue-500"
                             style={{
                               width: `${Math.min(100, (Number(table.indexSize) / (Number(table.dataSize) || 1)) * 100)}%`,
                             }}
-                          ></div>
+                          />
                         </div>
-                        <span className={cn(hintCls, "tabular-nums")}>
+                        <span className="text-[11px] text-muted-foreground tabular-nums">
                           {formatSize(table.indexSize)}
                         </span>
                       </div>
                     </td>
-                    <td className="px-5 py-3">
+                    <td className="px-3 py-2">
                       <Badge
                         variant="outline"
-                        className="text-[9px] px-1.5 py-0 h-4 border-gray-200/80 dark:border-white/[0.08] text-gray-500 dark:text-gray-400"
+                        className="h-4.5 rounded border-border bg-muted/40 px-1.5 py-0 font-mono text-[10px] font-medium text-muted-foreground"
                       >
                         {table.engine}
                       </Badge>
                     </td>
-                    <td className={cn(hintCls, "px-5 py-3")}>
+                    <td className="px-4 py-2 text-right text-[11.5px] text-muted-foreground tabular-nums">
                       {table.lastUpdated
                         ? new Date(table.lastUpdated).toLocaleDateString()
                         : "—"}
@@ -1040,13 +1130,13 @@ export function SystemHealthSettings() {
       </SettingsCard>
 
       {/* === Footer Note === */}
-      <div className="flex items-start gap-2 p-3 bg-blue-50/50 dark:bg-blue-500/5 rounded-md border border-blue-100/50 dark:border-blue-500/10">
-        <Info className="w-3.5 h-3.5 text-blue-500 mt-0.5 shrink-0" />
-        <p className="text-[11px] text-blue-600/80 dark:text-blue-400/80">
-          Stats are fetched live from the database engine every 30 seconds.
-          Tables like <strong>audit_logs</strong> and <strong>sales</strong>{" "}
-          should be optimized periodically. Redis must be running for cache
-          purge to work.
+      <div className="flex items-start gap-2 rounded-xl border border-blue-500/20 bg-blue-500/5 px-3.5 py-2.5 text-[11.5px] text-blue-700 dark:text-blue-400">
+        <Info className="mt-0.5 size-3.5 shrink-0" />
+        <p>
+          Stats refresh every 30 seconds from the database engine. High-churn
+          tables like <strong>audit_logs</strong> and <strong>sales</strong>{" "}
+          benefit from periodic optimization. Redis must be online for telemetry
+          charts and cache flushing.
         </p>
       </div>
     </div>

@@ -1796,7 +1796,9 @@ export default function OrganizationDetailSheet({
                         </SelectTrigger>
                         <SelectContent className="border-[#c9cccf] dark:border-[#383a40] bg-white dark:bg-[#1a1b1e]">
                           <SelectItem value="Monthly" className="text-[13px]">Monthly</SelectItem>
-                          <SelectItem value="Annual" className="text-[13px]">Annual</SelectItem>
+                          <SelectItem value="6 Months" className="text-[13px]">6 Months</SelectItem>
+                          <SelectItem value="Yearly" className="text-[13px]">Yearly</SelectItem>
+                          <SelectItem value="Lifetime" className="text-[13px]">Lifetime</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>

@@ -35,6 +35,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -86,6 +87,7 @@ const ROUTE_LABELS = {
 
 export function AccountingTopbar() {
   const router = useRouter();
+  const { canOpen } = useAppSettings();
   const pathname = usePathname();
   const {
     selectedPeriod,
@@ -217,27 +219,31 @@ export function AccountingTopbar() {
               Record Transaction
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {canOpen("/accounting/journal?new=1") && (
+              <DropdownMenuItem
+                onClick={() => router.push("/accounting/journal?new=1")}
+                className="cursor-pointer gap-2 text-xs font-medium"
+              >
+                <BookOpen className="size-3.5 text-muted-foreground" />
+                <span>Manual Journal Entry</span>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
-              onClick={() => router.push("/accounting/journal?new=1")}
-              className="cursor-pointer gap-2 text-xs font-medium"
-            >
-              <BookOpen className="size-3.5 text-muted-foreground" />
-              <span>Manual Journal Entry</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => router.push("/expenses/new")}
+              onClick={() => router.push("/accounting/expenses/new")}
               className="cursor-pointer gap-2 text-xs font-medium"
             >
               <Scale className="size-3.5 text-muted-foreground" />
               <span>Record Expense</span>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => router.push("/accounting/reports")}
-              className="cursor-pointer gap-2 text-xs font-medium"
-            >
-              <PieChart className="size-3.5 text-blue-600" />
-              <span>Generate P&L Report</span>
-            </DropdownMenuItem>
+            {canOpen("/accounting/reports") && (
+              <DropdownMenuItem
+                onClick={() => router.push("/accounting/reports")}
+                className="cursor-pointer gap-2 text-xs font-medium"
+              >
+                <PieChart className="size-3.5 text-blue-600" />
+                <span>Generate P&L Report</span>
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 

@@ -2,13 +2,11 @@
 
 import {
   AlignLeft,
-  ArrowUpCircle,
   CheckCircle2,
   Eye,
   FileText,
   Fullscreen,
   Layout,
-  Lock,
   Printer,
   RotateCcw,
 } from "lucide-react";
@@ -36,12 +34,14 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
+import { useAppSettings } from "@/app/hooks/useAppSettings";
 import { usePermission } from "@/hooks/use-permission";
 import { PERMISSIONS } from "@/lib/permissions";
 import { safeMergeSettings } from "@/lib/settings-utils";
 import { cn } from "@/lib/utils";
 import {
   selectTriggerCls as baseSelectTriggerCls,
+  FeatureLockedCard,
   fieldLabelCls,
   SaveBar,
   SectionHeader,
@@ -59,7 +59,11 @@ export function InvoiceBuilderSettings() {
   const { data: response, isLoading } = useModularSettings("invoice_builder");
   const { data: businessResponse } = useBusinessSettings();
   const business = businessResponse?.data;
-  const tier = business?.subscription_tier;
+  const { can } = useAppSettings();
+  const locked = !can(
+    "invoice_customization",
+    business?.subscription_tier !== "Essential",
+  );
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -216,42 +220,77 @@ export function InvoiceBuilderSettings() {
   return (
     <div className="space-y-4">
       <div className="outline-none animate-in fade-in-0 duration-300">
-          {tier === "Essential" ? (
-            <div className="py-12">
-              <SettingsCard
-                className="border-amber-200 dark:border-amber-500/20 bg-amber-50/20 dark:bg-amber-500/5 max-w-2xl mx-auto"
-                bodyClassName="p-0"
-              >
-                <div className="h-1 bg-amber-500 w-full" />
-                <div className="p-4 sm:p-5 flex flex-col items-center text-center space-y-3">
-                  <div className="p-2 bg-amber-100 dark:bg-amber-500/10 rounded-full">
-                    <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 leading-tight">
-                      Advanced customization unavailable
-                    </h2>
-                    <p className="text-[11.5px] font-medium text-gray-500 dark:text-gray-400 max-w-sm mx-auto leading-relaxed">
-                      Your organization is on the{" "}
-                      <span className="font-semibold text-amber-700 dark:text-amber-400 underline decoration-amber-300">
-                        Essential Plan
+          {locked ? (
+            <div className="py-6 sm:py-10">
+              <FeatureLockedCard
+                title="Customize every invoice & receipt"
+                description="Design branded A4 invoices, quotations, and thermal receipts with custom layouts, typography, tax breakdowns, and live print preview."
+                currentPlan="Essential Plan"
+                requiredPlan="Professional & Enterprise"
+                onUpgrade={() => router.push("/settings?tab=subscription")}
+                highlights={[
+                  "3 A4 invoice templates",
+                  "Logo, header & footer text",
+                  "QR code & refund policy",
+                  "Live print-ready preview",
+                ]}
+                preview={
+                  <div
+                    aria-hidden="true"
+                    className="rounded-xl border border-gray-200/80 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#191c20]"
+                  >
+                    <div className="flex items-start justify-between border-b border-gray-100 pb-3 dark:border-white/[0.06]">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                          <FileText className="h-3.5 w-3.5" />
+                        </div>
+                        <div className="space-y-1">
+                          <div className="h-2 w-20 rounded-full bg-gray-800/80 dark:bg-gray-200/80" />
+                          <div className="h-1.5 w-14 rounded-full bg-gray-200 dark:bg-white/[0.12]" />
+                        </div>
+                      </div>
+                      <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                        INV-2026-001
                       </span>
-                      . Layout customization for thermal and A4 documents is a
-                      premium feature.
-                    </p>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      {[75, 58, 66].map((w) => (
+                        <div
+                          key={w}
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <div
+                            className="h-1.5 rounded-full bg-gray-200 dark:bg-white/[0.12]"
+                            style={{ width: `${w}%` }}
+                          />
+                          <div className="h-1.5 w-10 rounded-full bg-gray-300 dark:bg-white/[0.18]" />
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-2.5 dark:border-white/[0.06]">
+                      <span className="text-[10px] font-medium text-gray-400 dark:text-gray-500">
+                        Total payable
+                      </span>
+                      <span className="text-[11px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                        1,380.00
+                      </span>
+                    </div>
                   </div>
-                  <div className="pt-2">
-                    <Button
-                      size="sm"
-                      className="h-8 px-4 rounded-md bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/10 font-semibold text-[11px] gap-1.5 transition-all active:scale-95"
-                      onClick={() => router.push("/settings?tab=subscription")}
-                    >
-                      <ArrowUpCircle className="w-3.5 h-3.5 mr-2" /> Upgrade
-                      Plan
-                    </Button>
-                  </div>
-                </div>
-              </SettingsCard>
+                }
+                tiers={[
+                  {
+                    name: "Professional",
+                    description:
+                      "Full layout control, branding toggles, and footer messaging customization.",
+                  },
+                  {
+                    name: "Enterprise",
+                    badge: "White-label",
+                    description:
+                      "All A4 templates with typography controls and white-label styling.",
+                  },
+                ]}
+              />
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
@@ -599,28 +638,30 @@ export function InvoiceBuilderSettings() {
           )}
       </div>
 
-      <div className="fixed bottom-6 right-6 md:right-10 z-50 animate-in fade-in slide-in-from-bottom-6 duration-500">
-        <div className="flex items-center gap-3 p-1.5 rounded-lg bg-white/60 dark:bg-[#1a1b1e]/60 backdrop-blur-xl border border-white/20 dark:border-[#2a2b2e]/50 shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
-          <SaveBar
-            onSave={handleSave}
-            isSaving={isSaving}
-            disabled={!hasPermission(PERMISSIONS.SETTINGS_POS)}
-            saveLabel="Save Configuration"
-            className="pt-0"
-          />
+      {!locked && (
+        <div className="fixed bottom-6 right-6 md:right-10 z-50 animate-in fade-in slide-in-from-bottom-6 duration-500">
+          <div className="flex items-center gap-3 p-1.5 rounded-lg bg-white/60 dark:bg-[#1a1b1e]/60 backdrop-blur-xl border border-white/20 dark:border-[#2a2b2e]/50 shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
+            <SaveBar
+              onSave={handleSave}
+              isSaving={isSaving}
+              disabled={!hasPermission(PERMISSIONS.SETTINGS_POS)}
+              saveLabel="Save Configuration"
+              className="pt-0"
+            />
 
-          <div className="h-8 w-[1px] bg-gray-200 dark:bg-gray-700/50 mx-1" />
+            <div className="h-8 w-[1px] bg-gray-200 dark:bg-gray-700/50 mx-1" />
 
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="h-9 w-9 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="h-9 w-9 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

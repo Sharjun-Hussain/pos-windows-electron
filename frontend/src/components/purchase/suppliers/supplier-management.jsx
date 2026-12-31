@@ -291,7 +291,7 @@ export default function SupplierPage() {
   }, [suppliers]);
 
   const SupplierStatsCards = ({ suppliers }) => {
-    const stats = React.useMemo(() => {
+    const stats = useMemo(() => {
       if (!suppliers?.length) return { total: 0, active: 0, suspended: 0, exposure: 0 };
       return {
         total: suppliers.length,
